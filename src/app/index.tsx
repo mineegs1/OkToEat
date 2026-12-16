@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import {
   Alert,
   Pressable,
@@ -15,12 +16,15 @@ import { TactileButton } from '@/components/TactileButton';
 import { VerdictBadge } from '@/components/VerdictBadge';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { type Language } from '@/i18n/translations';
+import { useFamily } from '@/store/FamilyContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing, type ThemePreference } from '@/theme/tokens';
 
 export default function HomeScreen() {
+  const router = useRouter();
   const { colors, preference, setPreference } = useTheme();
   const { language, setLanguage, t } = useLanguage();
+  const { profiles, wipeAllData } = useFamily();
 
   const themeOptions: { value: ThemePreference; label: string }[] = [
     { value: 'system', label: t('themeSystem') },
@@ -33,8 +37,31 @@ export default function HomeScreen() {
     { value: 'en', label: 'English' },
   ];
 
+  const profilesCountText =
+    profiles.length === 0
+      ? t('homeProfilesCountEmpty')
+      : profiles.length === 1
+        ? t('homeProfilesSingle')
+        : `${profiles.length} ${t('homeProfilesPlural')}`;
+
   const handleScanPress = () => {
     Alert.alert(t('scanComingSoonTitle'), t('scanComingSoonBody'));
+  };
+
+  const handleWipeAllData = () => {
+    Alert.alert(t('wipeDataConfirmTitle'), t('wipeDataConfirmBody'), [
+      { text: t('cancelButton'), style: 'cancel' },
+      {
+        text: t('wipeDataConfirmAction'),
+        style: 'destructive',
+        onPress: async () => {
+          await wipeAllData();
+          Haptics.notificationAsync(
+            Haptics.NotificationFeedbackType.Warning
+          ).catch(() => {});
+        },
+      },
+    ]);
   };
 
   return (
@@ -67,9 +94,13 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {/* Griglia Bento a 2 colonne */}
-        <View style={styles.bentoRow}>
-          <BentoCard style={styles.bentoHalf}>
+        {/* Scheda Bento Principale: Profili famiglia (interattiva) */}
+        <BentoCard
+          onPress={() => router.push('/profiles')}
+          accessibilityLabel={`${t('bentoProfilesTitle')}. ${profilesCountText}`}
+          style={styles.profilesBentoCard}
+        >
+          <View style={styles.profilesBentoTop}>
             <View
               style={[
                 styles.miniIcon,
@@ -78,31 +109,66 @@ export default function HomeScreen() {
             >
               <Ionicons name="people" size={20} color={colors.primary} />
             </View>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>
-              {t('bentoProfilesTitle')}
-            </Text>
-            <Text style={[styles.cardMeta, { color: colors.textMuted }]}>
-              {t('bentoProfilesValue')}
-            </Text>
-          </BentoCard>
-
-          <BentoCard style={styles.bentoHalf}>
+            <View style={styles.profilesBentoMeta}>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>
+                {t('bentoProfilesTitle')}
+              </Text>
+              <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
+                {profilesCountText}
+              </Text>
+            </View>
             <View
               style={[
-                styles.miniIcon,
-                { backgroundColor: colors.safeSoft },
+                styles.managePill,
+                { backgroundColor: colors.primarySoft },
               ]}
             >
-              <Ionicons name="cloud-offline" size={20} color={colors.safe} />
+              <Text style={[styles.managePillText, { color: colors.primary }]}>
+                {t('homeProfilesManage')}
+              </Text>
             </View>
+          </View>
+
+          {profiles.length > 0 ? (
+            <View style={styles.avatarsRow}>
+              {profiles.slice(0, 5).map((profile) => (
+                <View key={profile.id} style={styles.avatarChip}>
+                  <View
+                    style={[
+                      styles.smallAvatar,
+                      { backgroundColor: profile.avatarColor },
+                    ]}
+                  >
+                    <Text style={styles.smallAvatarLetter}>
+                      {profile.name.charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[styles.avatarChipName, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
+                    {profile.name}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </BentoCard>
+
+        {/* Scheda Modalità Offline */}
+        <BentoCard style={styles.offlineCard}>
+          <View style={[styles.miniIcon, { backgroundColor: colors.safeSoft }]}>
+            <Ionicons name="cloud-offline" size={20} color={colors.safe} />
+          </View>
+          <View style={styles.profilesBentoMeta}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>
               {t('bentoOfflineTitle')}
             </Text>
             <Text style={[styles.cardMeta, { color: colors.textMuted }]}>
               {t('bentoOfflineValue')}
             </Text>
-          </BentoCard>
-        </View>
+          </View>
+        </BentoCard>
 
         {/* Scheda Anteprima Semaforo & Sicurezza */}
         <BentoCard style={styles.sectionCard}>
@@ -241,6 +307,32 @@ export default function HomeScreen() {
             })}
           </View>
         </BentoCard>
+
+        {/* Scheda Privacy e Cancellazione GDPR */}
+        <BentoCard style={styles.sectionCard}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            {t('privacySectionTitle')}
+          </Text>
+          <Text style={[styles.privacyText, { color: colors.textSecondary }]}>
+            {t('privacyConsentActive')}
+          </Text>
+          <Pressable
+            onPress={handleWipeAllData}
+            accessibilityRole="button"
+            style={[
+              styles.wipeButton,
+              {
+                backgroundColor: colors.dangerSoft,
+                borderColor: colors.dangerBorder,
+              },
+            ]}
+          >
+            <Ionicons name="trash-outline" size={18} color={colors.danger} />
+            <Text style={[styles.wipeButtonText, { color: colors.dangerText }]}>
+              {t('wipeDataButton')}
+            </Text>
+          </Pressable>
+        </BentoCard>
       </ScrollView>
 
       {/* Zona pollice in basso: pulsante grande per uso con una mano */}
@@ -301,13 +393,59 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
-  bentoRow: {
-    flexDirection: 'row',
+  profilesBentoCard: {
     gap: spacing.md,
   },
-  bentoHalf: {
+  profilesBentoTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  profilesBentoMeta: {
     flex: 1,
+    gap: 2,
+  },
+  managePill: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: radius.full,
+  },
+  managePillText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  avatarsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
+  },
+  avatarChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: 130,
+  },
+  smallAvatar: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  smallAvatarLetter: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  avatarChipName: {
+    fontSize: 13,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  offlineCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
   miniIcon: {
     width: 38,
@@ -375,6 +513,23 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     fontSize: 14,
+  },
+  privacyText: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  wipeButton: {
+    minHeight: 46,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  wipeButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   bottomDock: {
     paddingHorizontal: spacing.lg,

@@ -1,0 +1,210 @@
+import * as SQLite from 'expo-sqlite';
+
+import { GDPR_POLICY_VERSION } from '@/data/allergensCatalog';
+import {
+    type AllergenSeverity,
+    type CatalogAllergenId,
+    type FamilyProfile,
+    type GdprConsent,
+    type ProfileAllergen,
+} from '@/types/profile';
+
+const DB_NAME = 'oktoeat.db';
+
+let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+
+interface ProfileRow {
+  id: string;
+  name: string;
+  avatar_color: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface AllergenRow {
+  id: string;
+  profile_id: string;
+  catalog_id: string | null;
+  custom_name: string | null;
+  severity: string;
+  avoid_traces: number;
+}
+
+interface ConsentRow {
+  accepted: number;
+  accepted_at: string | null;
+  policy_version: string;
+}
+
+async function getDb(): Promise<SQLite.SQLiteDatabase> {
+  if (!dbPromise) {
+    dbPromise = (async () => {
+      const db = await SQLite.openDatabaseAsync(DB_NAME);
+      await db.execAsync(`
+        PRAGMA foreign_keys = ON;
+
+        CREATE TABLE IF NOT EXISTS gdpr_consent (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          accepted INTEGER NOT NULL DEFAULT 0,
+          accepted_at TEXT,
+          policy_version TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS family_profiles (
+          id TEXT PRIMARY KEY NOT NULL,
+          name TEXT NOT NULL,
+          avatar_color TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS profile_allergens (
+          id TEXT PRIMARY KEY NOT NULL,
+          profile_id TEXT NOT NULL,
+          catalog_id TEXT,
+          custom_name TEXT,
+          severity TEXT NOT NULL,
+          avoid_traces INTEGER NOT NULL DEFAULT 0,
+          FOREIGN KEY (profile_id) REFERENCES family_profiles(id) ON DELETE CASCADE
+        );
+      `);
+      return db;
+    })();
+  }
+  return dbPromise;
+}
+
+export async function initDatabase(): Promise<void> {
+  await getDb();
+}
+
+export async function getGdprConsent(): Promise<GdprConsent> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<ConsentRow>(
+    'SELECT accepted, accepted_at, policy_version FROM gdpr_consent WHERE id = 1'
+  );
+
+  if (!row) {
+    return {
+      accepted: false,
+      acceptedAt: null,
+      policyVersion: GDPR_POLICY_VERSION,
+    };
+  }
+
+  return {
+    accepted: row.accepted === 1,
+    acceptedAt: row.accepted_at,
+    policyVersion: row.policy_version,
+  };
+}
+
+export async function saveGdprConsent(
+  policyVersion: string = GDPR_POLICY_VERSION
+): Promise<GdprConsent> {
+  const db = await getDb();
+  const acceptedAt = new Date().toISOString();
+
+  await db.runAsync(
+    `INSERT INTO gdpr_consent (id, accepted, accepted_at, policy_version)
+     VALUES (1, 1, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       accepted = excluded.accepted,
+       accepted_at = excluded.accepted_at,
+       policy_version = excluded.policy_version`,
+    [acceptedAt, policyVersion]
+  );
+
+  return {
+    accepted: true,
+    acceptedAt,
+    policyVersion,
+  };
+}
+
+export async function getAllProfiles(): Promise<FamilyProfile[]> {
+  const db = await getDb();
+  const profileRows = await db.getAllAsync<ProfileRow>(
+    'SELECT id, name, avatar_color, created_at, updated_at FROM family_profiles ORDER BY created_at ASC'
+  );
+  const allergenRows = await db.getAllAsync<AllergenRow>(
+    'SELECT id, profile_id, catalog_id, custom_name, severity, avoid_traces FROM profile_allergens'
+  );
+
+  const allergensByProfile = new Map<string, ProfileAllergen[]>();
+  for (const row of allergenRows) {
+    const list = allergensByProfile.get(row.profile_id) ?? [];
+    list.push({
+      id: row.id,
+      catalogId: (row.catalog_id as CatalogAllergenId | null) ?? null,
+      customName: row.custom_name,
+      severity: row.severity as AllergenSeverity,
+      avoidTraces: row.avoid_traces === 1,
+    });
+    allergensByProfile.set(row.profile_id, list);
+  }
+
+  return profileRows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    avatarColor: row.avatar_color,
+    allergens: allergensByProfile.get(row.id) ?? [],
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }));
+}
+
+export async function upsertProfile(profile: FamilyProfile): Promise<void> {
+  const db = await getDb();
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `INSERT INTO family_profiles (id, name, avatar_color, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name,
+         avatar_color = excluded.avatar_color,
+         updated_at = excluded.updated_at`,
+      [
+        profile.id,
+        profile.name,
+        profile.avatarColor,
+        profile.createdAt,
+        profile.updatedAt,
+      ]
+    );
+
+    await db.runAsync('DELETE FROM profile_allergens WHERE profile_id = ?', [
+      profile.id,
+    ]);
+
+    for (const allergen of profile.allergens) {
+      await db.runAsync(
+        `INSERT INTO profile_allergens (id, profile_id, catalog_id, custom_name, severity, avoid_traces)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          allergen.id,
+          profile.id,
+          allergen.catalogId,
+          allergen.customName,
+          allergen.severity,
+          allergen.avoidTraces ? 1 : 0,
+        ]
+      );
+    }
+  });
+}
+
+export async function deleteProfile(profileId: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM family_profiles WHERE id = ?', [profileId]);
+}
+
+export async function deleteAllUserData(): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM profile_allergens');
+    await db.runAsync('DELETE FROM family_profiles');
+    await db.runAsync('DELETE FROM gdpr_consent');
+  });
+}

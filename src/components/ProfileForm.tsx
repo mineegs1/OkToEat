@@ -1,0 +1,690 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useState } from 'react';
+import {
+    Alert,
+    Pressable,
+    StyleSheet,
+    Switch,
+    Text,
+    TextInput,
+    View,
+} from 'react-native';
+
+import { BentoCard } from '@/components/BentoCard';
+import { TactileButton } from '@/components/TactileButton';
+import {
+    ALLERGENS_CATALOG,
+    AVATAR_COLORS,
+    getAllergenDisplayName,
+} from '@/data/allergensCatalog';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { createLocalId } from '@/store/FamilyContext';
+import { useTheme } from '@/theme/ThemeContext';
+import { radius, spacing } from '@/theme/tokens';
+import {
+    type AllergenSeverity,
+    type CatalogAllergen,
+    type ProfileAllergen,
+} from '@/types/profile';
+
+export interface ProfileFormSubmitValues {
+  name: string;
+  avatarColor: string;
+  allergens: ProfileAllergen[];
+}
+
+interface ProfileFormProps {
+  initialName?: string;
+  initialAvatarColor?: string;
+  initialAllergens?: ProfileAllergen[];
+  submitLabel: string;
+  onSubmit: (values: ProfileFormSubmitValues) => Promise<void> | void;
+  onDelete?: () => Promise<void> | void;
+}
+
+export function ProfileForm({
+  initialName = '',
+  initialAvatarColor = AVATAR_COLORS[0],
+  initialAllergens = [],
+  submitLabel,
+  onSubmit,
+  onDelete,
+}: ProfileFormProps) {
+  const { colors } = useTheme();
+  const { language, t } = useLanguage();
+
+  const [name, setName] = useState(initialName);
+  const [avatarColor, setAvatarColor] = useState(initialAvatarColor);
+  const [allergens, setAllergens] = useState<ProfileAllergen[]>(initialAllergens);
+  const [customInput, setCustomInput] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [customError, setCustomError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const severityOptions: { value: AllergenSeverity; label: string }[] = [
+    { value: 'intolerance', label: t('severityIntolerance') },
+    { value: 'allergy', label: t('severityAllergy') },
+    { value: 'severe', label: t('severitySevere') },
+  ];
+
+  const isCatalogSelected = (catalogId: CatalogAllergen['id']) =>
+    allergens.some((item) => item.catalogId === catalogId);
+
+  const toggleCatalogAllergen = (item: CatalogAllergen) => {
+    Haptics.selectionAsync().catch(() => {});
+    setAllergens((prev) => {
+      const exists = prev.some((a) => a.catalogId === item.id);
+      if (exists) {
+        return prev.filter((a) => a.catalogId !== item.id);
+      }
+      return [
+        ...prev,
+        {
+          id: createLocalId('alg'),
+          catalogId: item.id,
+          customName: null,
+          severity: item.defaultSeverity,
+          avoidTraces: item.defaultSeverity === 'severe',
+        },
+      ];
+    });
+  };
+
+  const handleAddCustom = () => {
+    const trimmed = customInput.trim();
+    if (!trimmed) return;
+
+    const normalized = trimmed.toLowerCase();
+    const alreadyExists = allergens.some((item) => {
+      const existingName = getAllergenDisplayName(item, language).toLowerCase();
+      return existingName === normalized;
+    });
+
+    if (alreadyExists) {
+      setCustomError(t('customDuplicateError'));
+      return;
+    }
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setCustomError(null);
+    setAllergens((prev) => [
+      ...prev,
+      {
+        id: createLocalId('alg'),
+        catalogId: null,
+        customName: trimmed,
+        severity: 'allergy',
+        avoidTraces: false,
+      },
+    ]);
+    setCustomInput('');
+  };
+
+  const updateSeverity = (id: string, severity: AllergenSeverity) => {
+    Haptics.selectionAsync().catch(() => {});
+    setAllergens((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              severity,
+              avoidTraces: severity === 'severe' ? true : item.avoidTraces,
+            }
+          : item
+      )
+    );
+  };
+
+  const toggleAvoidTraces = (id: string, value: boolean) => {
+    Haptics.selectionAsync().catch(() => {});
+    setAllergens((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, avoidTraces: value } : item
+      )
+    );
+  };
+
+  const removeAllergen = (id: string) => {
+    Haptics.selectionAsync().catch(() => {});
+    setAllergens((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleSubmit = async () => {
+    if (isSaving) return;
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setNameError(t('profileNameError'));
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+        () => {}
+      );
+      return;
+    }
+
+    setNameError(null);
+    setIsSaving(true);
+    try {
+      await onSubmit({
+        name: trimmedName,
+        avatarColor,
+        allergens,
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = () => {
+    if (!onDelete) return;
+    Alert.alert(t('deleteProfileConfirmTitle'), t('deleteProfileConfirmBody'), [
+      { text: t('cancelButton'), style: 'cancel' },
+      {
+        text: t('confirmDeleteButton'),
+        style: 'destructive',
+        onPress: () => {
+          onDelete();
+        },
+      },
+    ]);
+  };
+
+  const avatarInitial = (name.trim().charAt(0) || '?').toUpperCase();
+
+  return (
+    <View style={styles.container}>
+      {/* Nome + Colore avatar */}
+      <BentoCard style={styles.section}>
+        <View style={styles.identityRow}>
+          <View
+            style={[styles.avatarPreview, { backgroundColor: avatarColor }]}
+            accessibilityElementsHidden
+          >
+            <Text style={styles.avatarInitial}>{avatarInitial}</Text>
+          </View>
+
+          <View style={styles.nameFieldWrap}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {t('profileNameLabel')}
+            </Text>
+            <TextInput
+              value={name}
+              onChangeText={(value) => {
+                setName(value);
+                if (nameError) setNameError(null);
+              }}
+              placeholder={t('profileNamePlaceholder')}
+              placeholderTextColor={colors.textMuted}
+              maxLength={30}
+              returnKeyType="done"
+              style={[
+                styles.input,
+                {
+                  color: colors.text,
+                  backgroundColor: colors.background,
+                  borderColor: nameError ? colors.danger : colors.border,
+                },
+              ]}
+            />
+          </View>
+        </View>
+
+        {nameError ? (
+          <Text style={[styles.errorText, { color: colors.danger }]}>
+            {nameError}
+          </Text>
+        ) : null}
+
+        <Text style={[styles.label, { color: colors.textSecondary }]}>
+          {t('profileAvatarLabel')}
+        </Text>
+        <View style={styles.colorsRow}>
+          {AVATAR_COLORS.map((color) => {
+            const selected = avatarColor === color;
+            return (
+              <Pressable
+                key={color}
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  setAvatarColor(color);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={color}
+                accessibilityState={{ selected }}
+                style={[
+                  styles.colorDot,
+                  { backgroundColor: color },
+                  selected && {
+                    borderWidth: 3,
+                    borderColor: colors.text,
+                  },
+                ]}
+              >
+                {selected ? (
+                  <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </BentoCard>
+
+      {/* Catalogo 14 allergeni UE + Lattosio */}
+      <BentoCard style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            {t('euAllergensTitle')}
+          </Text>
+          <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
+            {t('euAllergensSubtitle')}
+          </Text>
+        </View>
+
+        <View style={styles.chipsWrap}>
+          {ALLERGENS_CATALOG.map((item) => {
+            const selected = isCatalogSelected(item.id);
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => toggleCatalogAllergen(item)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: selected }}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: selected
+                      ? colors.primarySoft
+                      : colors.background,
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={selected ? 'checkmark-circle' : 'add-circle-outline'}
+                  size={17}
+                  color={selected ? colors.primary : colors.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.chipText,
+                    {
+                      color: selected ? colors.primary : colors.text,
+                      fontWeight: selected ? '700' : '500',
+                    },
+                  ]}
+                >
+                  {item.labels[language]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </BentoCard>
+
+      {/* Voce personalizzata */}
+      <BentoCard style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          {t('customAllergensTitle')}
+        </Text>
+        <View style={styles.customRow}>
+          <TextInput
+            value={customInput}
+            onChangeText={(value) => {
+              setCustomInput(value);
+              if (customError) setCustomError(null);
+            }}
+            placeholder={t('customAllergensPlaceholder')}
+            placeholderTextColor={colors.textMuted}
+            returnKeyType="done"
+            onSubmitEditing={handleAddCustom}
+            style={[
+              styles.input,
+              styles.customInput,
+              {
+                color: colors.text,
+                backgroundColor: colors.background,
+                borderColor: customError ? colors.danger : colors.border,
+              },
+            ]}
+          />
+          <Pressable
+            onPress={handleAddCustom}
+            accessibilityRole="button"
+            style={[styles.addButton, { backgroundColor: colors.primary }]}
+          >
+            <Text style={[styles.addButtonText, { color: colors.onPrimary }]}>
+              {t('addButton')}
+            </Text>
+          </Pressable>
+        </View>
+        {customError ? (
+          <Text style={[styles.errorText, { color: colors.danger }]}>
+            {customError}
+          </Text>
+        ) : null}
+      </BentoCard>
+
+      {/* Gravità e tracce per ogni allergene selezionato */}
+      <BentoCard style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          {t('selectedAllergensTitle')} ({allergens.length})
+        </Text>
+
+        {allergens.length === 0 ? (
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            {t('selectedAllergensEmpty')}
+          </Text>
+        ) : (
+          <View style={styles.selectedList}>
+            {allergens.map((item) => (
+              <View
+                key={item.id}
+                style={[
+                  styles.selectedItem,
+                  {
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <View style={styles.selectedHeader}>
+                  <Text style={[styles.selectedName, { color: colors.text }]}>
+                    {getAllergenDisplayName(item, language)}
+                  </Text>
+                  <Pressable
+                    onPress={() => removeAllergen(item.id)}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('deleteProfileButton')}
+                  >
+                    <Ionicons
+                      name="close-circle"
+                      size={22}
+                      color={colors.textMuted}
+                    />
+                  </Pressable>
+                </View>
+
+                {/* Selettore gravità */}
+                <View
+                  style={[
+                    styles.severityRow,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  {severityOptions.map((opt) => {
+                    const active = item.severity === opt.value;
+                    const activeBg =
+                      opt.value === 'severe'
+                        ? colors.dangerSoft
+                        : opt.value === 'allergy'
+                          ? colors.warningSoft
+                          : colors.primarySoft;
+                    const activeText =
+                      opt.value === 'severe'
+                        ? colors.dangerText
+                        : opt.value === 'allergy'
+                          ? colors.warningText
+                          : colors.primary;
+
+                    return (
+                      <Pressable
+                        key={opt.value}
+                        onPress={() => updateSeverity(item.id, opt.value)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        style={[
+                          styles.severityBtn,
+                          active && { backgroundColor: activeBg },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.severityText,
+                            {
+                              color: active ? activeText : colors.textSecondary,
+                              fontWeight: active ? '700' : '500',
+                            },
+                          ]}
+                        >
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                {/* Switch tracce */}
+                <View style={styles.tracesRow}>
+                  <View style={styles.tracesTextWrap}>
+                    <Text style={[styles.tracesLabel, { color: colors.text }]}>
+                      {t('avoidTracesLabel')}
+                    </Text>
+                    <Text
+                      style={[styles.tracesHint, { color: colors.textMuted }]}
+                    >
+                      {t('avoidTracesHint')}
+                    </Text>
+                  </View>
+                  <Switch
+                    value={item.avoidTraces}
+                    onValueChange={(val) => toggleAvoidTraces(item.id, val)}
+                    trackColor={{
+                      false: colors.border,
+                      true: colors.primary,
+                    }}
+                    thumbColor="#FFFFFF"
+                  />
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+      </BentoCard>
+
+      {/* Azioni finali */}
+      <TactileButton
+        title={submitLabel}
+        icon="checkmark-circle-outline"
+        onPress={handleSubmit}
+      />
+
+      {onDelete ? (
+        <Pressable
+          onPress={handleConfirmDelete}
+          accessibilityRole="button"
+          style={[
+            styles.deleteButton,
+            {
+              backgroundColor: colors.dangerSoft,
+              borderColor: colors.dangerBorder,
+            },
+          ]}
+        >
+          <Ionicons name="trash-outline" size={18} color={colors.danger} />
+          <Text style={[styles.deleteButtonText, { color: colors.dangerText }]}>
+            {t('deleteProfileButton')}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    gap: spacing.lg,
+  },
+  section: {
+    gap: spacing.md,
+  },
+  sectionHeader: {
+    gap: 4,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  sectionSubtitle: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  identityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  avatarPreview: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarInitial: {
+    color: '#FFFFFF',
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  nameFieldWrap: {
+    flex: 1,
+    gap: 6,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  input: {
+    minHeight: 46,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    fontSize: 15,
+  },
+  errorText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  colorsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  colorDot: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  chipText: {
+    fontSize: 14,
+  },
+  customRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  customInput: {
+    flex: 1,
+  },
+  addButton: {
+    minHeight: 46,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  emptyText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  selectedList: {
+    gap: spacing.md,
+  },
+  selectedItem: {
+    borderRadius: radius.md,
+    borderWidth: 1,
+    padding: spacing.md,
+    gap: spacing.md,
+  },
+  selectedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  selectedName: {
+    fontSize: 15,
+    fontWeight: '700',
+    flex: 1,
+  },
+  severityRow: {
+    flexDirection: 'row',
+    padding: 4,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    gap: 4,
+  },
+  severityBtn: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: radius.sm - 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  severityText: {
+    fontSize: 13,
+  },
+  tracesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  tracesTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  tracesLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  tracesHint: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  deleteButton: {
+    minHeight: 50,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  deleteButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+});
