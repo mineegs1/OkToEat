@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -14,6 +14,7 @@ import { BentoCard } from '@/components/BentoCard';
 import { OkiMascot } from '@/components/OkiMascot';
 import { saveCachedProduct } from '@/db/database';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { type Language } from '@/i18n/translations';
 import { findSafeAlternatives } from '@/services/alternativesService';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
@@ -29,6 +30,14 @@ interface SafeAlternativesSectionProps {
   onSelectAlternative: (barcode: string) => void;
 }
 
+interface FetchedAlternativesState {
+  product: Product;
+  profiles: FamilyProfile[];
+  language: Language;
+  retryNonce: number;
+  result: AlternativesSearchResult;
+}
+
 export function SafeAlternativesSection({
   product,
   profiles,
@@ -38,70 +47,61 @@ export function SafeAlternativesSection({
   const { language, t } = useLanguage();
 
   const hasCategories = product.categoriesTags.length > 0;
-  const [isLoading, setIsLoading] = useState(hasCategories);
-  const [searchResult, setSearchResult] =
-    useState<AlternativesSearchResult | null>(
-      hasCategories
-        ? null
-        : { status: 'no_category', alternatives: [], searchedCategory: null }
-    );
-
-  const runSearch = useCallback(async () => {
-    if (!hasCategories) {
-      setSearchResult({
-        status: 'no_category',
-        alternatives: [],
-        searchedCategory: null,
-      });
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
-    const res = await findSafeAlternatives(product, profiles, language);
-    setSearchResult(res);
-    setIsLoading(false);
-  }, [hasCategories, product, profiles, language]);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const [fetched, setFetched] = useState<FetchedAlternativesState | null>(null);
 
   useEffect(() => {
+    if (!hasCategories) return;
     let active = true;
-
-    if (!hasCategories) {
-      setSearchResult({
-        status: 'no_category',
-        alternatives: [],
-        searchedCategory: null,
-      });
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
 
     findSafeAlternatives(product, profiles, language)
       .then((res) => {
         if (active) {
-          setSearchResult(res);
-          setIsLoading(false);
+          setFetched({
+            product,
+            profiles,
+            language,
+            retryNonce,
+            result: res,
+          });
         }
       })
       .catch((error) => {
         if (active) {
-          setSearchResult({
-            status: 'network_error',
-            alternatives: [],
-            searchedCategory: null,
-            errorDetail:
-              error instanceof Error ? error.message : 'Unknown error',
+          setFetched({
+            product,
+            profiles,
+            language,
+            retryNonce,
+            result: {
+              status: 'network_error',
+              alternatives: [],
+              searchedCategory: null,
+              errorDetail:
+                error instanceof Error ? error.message : 'Unknown error',
+            },
           });
-          setIsLoading(false);
         }
       });
 
     return () => {
       active = false;
     };
-  }, [hasCategories, product, profiles, language]);
+  }, [hasCategories, product, profiles, language, retryNonce]);
+
+  const isCurrent =
+    fetched !== null &&
+    fetched.product === product &&
+    fetched.profiles === profiles &&
+    fetched.language === language &&
+    fetched.retryNonce === retryNonce;
+
+  const isLoading = hasCategories && !isCurrent;
+  const searchResult: AlternativesSearchResult | null = !hasCategories
+    ? { status: 'no_category', alternatives: [], searchedCategory: null }
+    : isCurrent
+      ? fetched.result
+      : null;
 
   if (!isLoading && searchResult?.status === 'no_category') {
     return null;
@@ -179,7 +179,7 @@ export function SafeAlternativesSection({
           <Pressable
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
-              runSearch();
+              setRetryNonce((prev) => prev + 1);
             }}
             accessibilityRole="button"
             style={[

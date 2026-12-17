@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import {
+    Animated,
+    Easing,
+    Platform,
+    StyleSheet,
+    Text,
+    useAnimatedValue,
+    View,
+} from 'react-native';
 
 import { OkiMascot } from '@/components/OkiMascot';
 import { useTheme } from '@/theme/ThemeContext';
@@ -12,6 +20,7 @@ interface OkiSplashOverlayProps {
 }
 
 const HOLD_AFTER_READY_MS = 850;
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 export function OkiSplashOverlay({
   isAppReady,
@@ -23,14 +32,17 @@ export function OkiSplashOverlay({
   const [hidden, setHidden] = useState(false);
 
   const onFinishedRef = useRef(onFinished);
-  onFinishedRef.current = onFinished;
-
   const sequenceStartedRef = useRef(false);
-  const scaleAnim = useRef(new Animated.Value(0.82)).current;
-  const textOpacity = useRef(new Animated.Value(0)).current;
-  const textTranslateY = useRef(new Animated.Value(12)).current;
-  const overlayOpacity = useRef(new Animated.Value(1)).current;
-  const overlayScale = useRef(new Animated.Value(1)).current;
+
+  const scaleAnim = useAnimatedValue(0.82);
+  const textOpacity = useAnimatedValue(0);
+  const textTranslateY = useAnimatedValue(12);
+  const overlayOpacity = useAnimatedValue(1);
+  const overlayScale = useAnimatedValue(1);
+
+  useEffect(() => {
+    onFinishedRef.current = onFinished;
+  }, [onFinished]);
 
   useEffect(() => {
     if (!isAppReady || sequenceStartedRef.current) return;
@@ -44,21 +56,21 @@ export function OkiSplashOverlay({
           toValue: 1,
           friction: 6,
           tension: 70,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(textOpacity, {
           toValue: 1,
           duration: 360,
           delay: 120,
           easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(textTranslateY, {
           toValue: 0,
           duration: 360,
           delay: 120,
           easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ]).start();
 
@@ -69,13 +81,13 @@ export function OkiSplashOverlay({
             toValue: 0,
             duration: 320,
             easing: Easing.inOut(Easing.ease),
-            useNativeDriver: true,
+            useNativeDriver: USE_NATIVE_DRIVER,
           }),
           Animated.timing(overlayScale, {
             toValue: 1.04,
             duration: 320,
             easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
+            useNativeDriver: USE_NATIVE_DRIVER,
           }),
         ]).start(({ finished }) => {
           if (finished) {
@@ -90,7 +102,14 @@ export function OkiSplashOverlay({
       cancelAnimationFrame(frameId);
       if (holdTimer) clearTimeout(holdTimer);
     };
-  }, [isAppReady, scaleAnim, textOpacity, textTranslateY, overlayOpacity, overlayScale]);
+  }, [
+    isAppReady,
+    scaleAnim,
+    textOpacity,
+    textTranslateY,
+    overlayOpacity,
+    overlayScale,
+  ]);
 
   if (hidden) return null;
 

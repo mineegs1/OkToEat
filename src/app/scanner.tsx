@@ -17,6 +17,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useAnimatedValue,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,6 +29,8 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { isValidBarcode, sanitizeBarcode } from '@/services/openFoodFacts';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 export default function ScannerScreen() {
   const router = useRouter();
@@ -41,7 +44,7 @@ export default function ScannerScreen() {
   const [manualError, setManualError] = useState<string | null>(null);
   const [isScreenFocused, setIsScreenFocused] = useState(true);
   const scanLockRef = useRef(false);
-  const laserAnim = useRef(new Animated.Value(0)).current;
+  const laserAnim = useAnimatedValue(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -57,24 +60,22 @@ export default function ScannerScreen() {
   // Animazione leggera del fascio nel mirino solo quando la fotocamera è attiva
   useEffect(() => {
     if (!isScreenFocused || !permission?.granted || manualOpen) {
-      laserAnim.stopAnimation();
       return;
     }
 
-    laserAnim.setValue(0);
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(laserAnim, {
           toValue: 1,
           duration: 1500,
           easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(laserAnim, {
           toValue: 0,
           duration: 1500,
           easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ])
     );

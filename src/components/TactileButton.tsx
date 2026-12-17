@@ -1,12 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
+import {
+  Animated,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useAnimatedValue,
+  View,
+} from 'react-native';
 
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
@@ -18,6 +21,8 @@ interface TactileButtonProps {
   onPress: () => void;
 }
 
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+
 export function TactileButton({
   title,
   subtitle,
@@ -25,12 +30,8 @@ export function TactileButton({
   onPress,
 }: TactileButtonProps) {
   const { colors, fonts, isDark } = useTheme();
-  const scale = useSharedValue(1);
-  const translateY = useSharedValue(0);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }, { scale: scale.value }],
-  }));
+  const scale = useAnimatedValue(1);
+  const translateY = useAnimatedValue(0);
 
   const iconBadgeBg = isDark
     ? 'rgba(11, 17, 32, 0.14)'
@@ -43,12 +44,36 @@ export function TactileButton({
         onPress();
       }}
       onPressIn={() => {
-        scale.value = withSpring(0.98, { damping: 16, stiffness: 340 });
-        translateY.value = withSpring(2, { damping: 16, stiffness: 340 });
+        Animated.parallel([
+          Animated.spring(scale, {
+            toValue: 0.98,
+            speed: 34,
+            bounciness: 4,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+          Animated.spring(translateY, {
+            toValue: 2,
+            speed: 34,
+            bounciness: 4,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+        ]).start();
       }}
       onPressOut={() => {
-        scale.value = withSpring(1, { damping: 16, stiffness: 340 });
-        translateY.value = withSpring(0, { damping: 16, stiffness: 340 });
+        Animated.parallel([
+          Animated.spring(scale, {
+            toValue: 1,
+            speed: 34,
+            bounciness: 4,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+          Animated.spring(translateY, {
+            toValue: 0,
+            speed: 34,
+            bounciness: 4,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+        ]).start();
       }}
       accessibilityRole="button"
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
@@ -59,8 +84,8 @@ export function TactileButton({
           {
             backgroundColor: colors.primary,
             borderColor: colors.primaryPressed,
+            transform: [{ translateY }, { scale }],
           },
-          animatedStyle,
         ]}
       >
         <View style={[styles.iconWrap, { backgroundColor: iconBadgeBg }]}>

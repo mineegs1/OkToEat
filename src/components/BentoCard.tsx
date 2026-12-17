@@ -1,16 +1,15 @@
 import * as Haptics from 'expo-haptics';
 import React from 'react';
 import {
+  Animated,
+  Platform,
   Pressable,
   StyleSheet,
+  useAnimatedValue,
+  View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
 
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
@@ -22,6 +21,8 @@ interface BentoCardProps {
   accessibilityLabel?: string;
 }
 
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+
 export function BentoCard({
   children,
   onPress,
@@ -29,12 +30,8 @@ export function BentoCard({
   accessibilityLabel,
 }: BentoCardProps) {
   const { colors } = useTheme();
-  const scale = useSharedValue(1);
-  const translateY = useSharedValue(0);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }, { scale: scale.value }],
-  }));
+  const scale = useAnimatedValue(1);
+  const translateY = useAnimatedValue(0);
 
   const flatStyle = StyleSheet.flatten(style);
   const wrapperFlexStyle =
@@ -52,9 +49,9 @@ export function BentoCard({
 
   if (!onPress) {
     return (
-      <Animated.View style={cardStyle} accessibilityLabel={accessibilityLabel}>
+      <View style={cardStyle} accessibilityLabel={accessibilityLabel}>
         {children}
-      </Animated.View>
+      </View>
     );
   }
 
@@ -65,18 +62,47 @@ export function BentoCard({
         onPress();
       }}
       onPressIn={() => {
-        scale.value = withSpring(0.98, { damping: 18, stiffness: 320 });
-        translateY.value = withSpring(1.5, { damping: 18, stiffness: 320 });
+        Animated.parallel([
+          Animated.spring(scale, {
+            toValue: 0.98,
+            speed: 32,
+            bounciness: 4,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+          Animated.spring(translateY, {
+            toValue: 1.5,
+            speed: 32,
+            bounciness: 4,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+        ]).start();
       }}
       onPressOut={() => {
-        scale.value = withSpring(1, { damping: 18, stiffness: 320 });
-        translateY.value = withSpring(0, { damping: 18, stiffness: 320 });
+        Animated.parallel([
+          Animated.spring(scale, {
+            toValue: 1,
+            speed: 32,
+            bounciness: 4,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+          Animated.spring(translateY, {
+            toValue: 0,
+            speed: 32,
+            bounciness: 4,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+        ]).start();
       }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={[styles.pressableWrapper, wrapperFlexStyle]}
     >
-      <Animated.View style={[cardStyle, animatedStyle]}>
+      <Animated.View
+        style={[
+          cardStyle,
+          { transform: [{ translateY }, { scale }] },
+        ]}
+      >
         {children}
       </Animated.View>
     </Pressable>
