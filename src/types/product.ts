@@ -1,4 +1,4 @@
-export type ProductDataSource = 'openfoodfacts' | 'cache';
+export type ProductDataSource = 'openfoodfacts' | 'cache' | 'ocr_manual';
 
 export interface Product {
   barcode: string;
@@ -37,3 +37,10 @@ export type ProductLookupResult =
       status: 'invalid_barcode';
       barcode: string;
     };
+
+export interface AlternativesSearchResult {
+  status: 'ready' | 'no_category' | 'network_error';
+  alternatives: Product[];
+  searchedCategory: string | null;
+  errorDetail?: string | null;
+}

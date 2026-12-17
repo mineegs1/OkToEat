@@ -38,6 +38,7 @@ export interface ProfileEvaluation {
   profileId: string;
   profileName: string;
   avatarColor: string;
+  avatarUri: string | null;
   verdict: SafetyVerdict;
   matches: AllergenMatch[];
   dataIncomplete: boolean;
@@ -244,8 +245,6 @@ function evaluateCatalogAllergen(
       };
     }
 
-    // Regola prudenziale: un latticino delattosato può contenere residui fino allo 0,1%.
-    // Se il profilo evita le tracce o ha gravità grave, segnala GIALLO.
     if (
       shouldCheckTraces &&
       containsDairySource(mainNormalized, cleanAllergenTags)
@@ -477,6 +476,7 @@ export function evaluateProductForProfile(
     profileId: profile.id,
     profileName: profile.name,
     avatarColor: profile.avatarColor,
+    avatarUri: profile.avatarUri ?? null,
     verdict,
     matches,
     dataIncomplete,

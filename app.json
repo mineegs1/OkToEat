@@ -41,6 +41,13 @@
           "cameraPermission": "OkToEat usa la fotocamera per scansionare i codici a barre e leggere le etichette degli ingredienti.",
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "OkToEat accede alla galleria per scegliere le foto dei profili familiari e dei prodotti salvati nel catalogo personale.",
+          "cameraPermission": "OkToEat usa la fotocamera per scattare foto ai profili familiari e ai prodotti del catalogo personale."
+        }
       ]
     ],
     "experiments": {

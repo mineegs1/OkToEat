@@ -13,9 +13,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
+import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { TactileButton } from '@/components/TactileButton';
 import { VerdictBadge } from '@/components/VerdictBadge';
-import { getCachedProductsCount } from '@/db/database';
+import { getAllCachedProducts } from '@/db/database';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { type Language } from '@/i18n/translations';
 import { useFamily } from '@/store/FamilyContext';
@@ -28,13 +29,19 @@ export default function HomeScreen() {
   const { language, setLanguage, t } = useLanguage();
   const { profiles, wipeAllData } = useFamily();
   const [cachedCount, setCachedCount] = useState(0);
+  const [ocrCount, setOcrCount] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      getCachedProductsCount()
-        .then((count) => {
-          if (active) setCachedCount(count);
+      getAllCachedProducts()
+        .then((items) => {
+          if (active) {
+            setCachedCount(items.length);
+            setOcrCount(
+              items.filter((item) => item.source === 'ocr_manual').length
+            );
+          }
         })
         .catch(() => {});
       return () => {
@@ -61,12 +68,21 @@ export default function HomeScreen() {
         ? t('homeProfilesSingle')
         : `${profiles.length} ${t('homeProfilesPlural')}`;
 
-  const offlineCountText =
+  const offlineCountBase =
     cachedCount === 0
       ? t('homeOfflineCountEmpty')
       : cachedCount === 1
         ? t('homeOfflineCountSingle')
         : `${cachedCount} ${t('homeOfflineCountPlural')}`;
+
+  const ocrSuffix =
+    ocrCount === 0
+      ? ''
+      : ocrCount === 1
+        ? ` · ${t('homeCatalogOcrSingle')}`
+        : ` · ${ocrCount} ${t('homeCatalogOcrPlural')}`;
+
+  const catalogSubtitleText = `${offlineCountBase}${ocrSuffix}`;
 
   const handleWipeAllData = () => {
     Alert.alert(t('wipeDataConfirmTitle'), t('wipeDataConfirmBody'), [
@@ -77,6 +93,7 @@ export default function HomeScreen() {
         onPress: async () => {
           await wipeAllData();
           setCachedCount(0);
+          setOcrCount(0);
           Haptics.notificationAsync(
             Haptics.NotificationFeedbackType.Warning
           ).catch(() => {});
@@ -154,16 +171,13 @@ export default function HomeScreen() {
             <View style={styles.avatarsRow}>
               {profiles.slice(0, 5).map((profile) => (
                 <View key={profile.id} style={styles.avatarChip}>
-                  <View
-                    style={[
-                      styles.smallAvatar,
-                      { backgroundColor: profile.avatarColor },
-                    ]}
-                  >
-                    <Text style={styles.smallAvatarLetter}>
-                      {profile.name.charAt(0).toUpperCase()}
-                    </Text>
-                  </View>
+                  <ProfileAvatar
+                    name={profile.name}
+                    avatarColor={profile.avatarColor}
+                    avatarUri={profile.avatarUri}
+                    size={28}
+                    borderColor={colors.border}
+                  />
                   <Text
                     style={[styles.avatarChipName, { color: colors.text }]}
                     numberOfLines={1}
@@ -176,17 +190,28 @@ export default function HomeScreen() {
           ) : null}
         </BentoCard>
 
-        {/* Scheda Modalità Offline (contatore reale SQLite) */}
-        <BentoCard style={styles.offlineCard}>
+        {/* Scheda Interattiva: Catalogo personale e offline */}
+        <BentoCard
+          onPress={() => router.push('/catalog')}
+          accessibilityLabel={`${t('homeCatalogTitle')}. ${catalogSubtitleText}`}
+          style={styles.offlineCard}
+        >
           <View style={[styles.miniIcon, { backgroundColor: colors.safeSoft }]}>
-            <Ionicons name="cloud-offline" size={20} color={colors.safe} />
+            <Ionicons name="albums" size={20} color={colors.safe} />
           </View>
           <View style={styles.profilesBentoMeta}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>
-              {t('bentoOfflineTitle')}
+              {t('homeCatalogTitle')}
             </Text>
             <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
-              {offlineCountText}
+              {catalogSubtitleText}
+            </Text>
+          </View>
+          <View
+            style={[styles.managePill, { backgroundColor: colors.safeSoft }]}
+          >
+            <Text style={[styles.managePillText, { color: colors.safeText }]}>
+              {t('homeCatalogOpen')}
             </Text>
           </View>
         </BentoCard>
@@ -444,19 +469,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    maxWidth: 130,
-  },
-  smallAvatar: {
-    width: 26,
-    height: 26,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  smallAvatarLetter: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
+    maxWidth: 135,
   },
   avatarChipName: {
     fontSize: 13,

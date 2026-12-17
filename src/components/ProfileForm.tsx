@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { BentoCard } from '@/components/BentoCard';
+import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { TactileButton } from '@/components/TactileButton';
 import {
     ALLERGENS_CATALOG,
@@ -19,6 +20,10 @@ import {
     getAllergenDisplayName,
 } from '@/data/allergensCatalog';
 import { useLanguage } from '@/i18n/LanguageContext';
+import {
+    pickAndCompressLocalImage,
+    type ImageSourceMode,
+} from '@/services/imageStorageService';
 import { createLocalId } from '@/store/FamilyContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
@@ -31,12 +36,14 @@ import {
 export interface ProfileFormSubmitValues {
   name: string;
   avatarColor: string;
+  avatarUri: string | null;
   allergens: ProfileAllergen[];
 }
 
 interface ProfileFormProps {
   initialName?: string;
   initialAvatarColor?: string;
+  initialAvatarUri?: string | null;
   initialAllergens?: ProfileAllergen[];
   submitLabel: string;
   onSubmit: (values: ProfileFormSubmitValues) => Promise<void> | void;
@@ -58,6 +65,7 @@ function serializeAllergens(list: ProfileAllergen[]): string {
 export function ProfileForm({
   initialName = '',
   initialAvatarColor = AVATAR_COLORS[0],
+  initialAvatarUri = null,
   initialAllergens = [],
   submitLabel,
   onSubmit,
@@ -69,6 +77,7 @@ export function ProfileForm({
 
   const [name, setName] = useState(initialName);
   const [avatarColor, setAvatarColor] = useState(initialAvatarColor);
+  const [avatarUri, setAvatarUri] = useState<string | null>(initialAvatarUri);
   const [allergens, setAllergens] = useState<ProfileAllergen[]>(initialAllergens);
   const [customInput, setCustomInput] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
@@ -83,6 +92,7 @@ export function ProfileForm({
   const isDirty = useMemo(() => {
     if (name.trim() !== initialName.trim()) return true;
     if (avatarColor !== initialAvatarColor) return true;
+    if ((avatarUri ?? null) !== (initialAvatarUri ?? null)) return true;
     if (customInput.trim().length > 0) return true;
     return serializeAllergens(allergens) !== initialAllergensKey;
   }, [
@@ -90,6 +100,8 @@ export function ProfileForm({
     initialName,
     avatarColor,
     initialAvatarColor,
+    avatarUri,
+    initialAvatarUri,
     customInput,
     allergens,
     initialAllergensKey,
@@ -104,6 +116,73 @@ export function ProfileForm({
     { value: 'allergy', label: t('severityAllergy') },
     { value: 'severe', label: t('severitySevere') },
   ];
+
+  const handlePickPhoto = async (source: ImageSourceMode) => {
+    const picked = await pickAndCompressLocalImage({
+      source,
+      maxWidth: 320,
+      compress: 0.72,
+      aspect: [1, 1],
+    });
+
+    if (picked.status === 'picked') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+        () => {}
+      );
+      setAvatarUri(picked.dataUri);
+    } else if (picked.status === 'permission_denied') {
+      Alert.alert(
+        t('photoPermissionDeniedTitle'),
+        t('photoPermissionDeniedBody')
+      );
+    } else if (picked.status === 'error') {
+      Alert.alert(t('profilePhotoSheetTitle'), t('photoPickError'));
+    }
+  };
+
+  const handleOpenPhotoMenu = () => {
+    Haptics.selectionAsync().catch(() => {});
+    const buttons: {
+      text: string;
+      style?: 'default' | 'cancel' | 'destructive';
+      onPress?: () => void;
+    }[] = [
+      {
+        text: t('photoTakeCamera'),
+        onPress: () => {
+          handlePickPhoto('camera');
+        },
+      },
+      {
+        text: t('photoChooseLibrary'),
+        onPress: () => {
+          handlePickPhoto('library');
+        },
+      },
+    ];
+
+    if (avatarUri) {
+      buttons.push({
+        text: t('photoRemove'),
+        style: 'destructive',
+        onPress: () => {
+          Haptics.selectionAsync().catch(() => {});
+          setAvatarUri(null);
+        },
+      });
+    }
+
+    buttons.push({
+      text: t('cancelButton'),
+      style: 'cancel',
+    });
+
+    Alert.alert(
+      t('profilePhotoSheetTitle'),
+      t('profilePhotoSheetBody'),
+      buttons
+    );
+  };
 
   const isCatalogSelected = (catalogId: CatalogAllergen['id']) =>
     allergens.some((item) => item.catalogId === catalogId);
@@ -204,6 +283,7 @@ export function ProfileForm({
       await onSubmit({
         name: trimmedName,
         avatarColor,
+        avatarUri,
         allergens,
       });
     } finally {
@@ -225,19 +305,40 @@ export function ProfileForm({
     ]);
   };
 
-  const avatarInitial = (name.trim().charAt(0) || '?').toUpperCase();
-
   return (
     <View style={styles.container}>
-      {/* Nome + Colore avatar */}
+      {/* Nome + Foto profilo + Colore avatar */}
       <BentoCard style={styles.section}>
         <View style={styles.identityRow}>
-          <View
-            style={[styles.avatarPreview, { backgroundColor: avatarColor }]}
-            accessibilityElementsHidden
+          <Pressable
+            onPress={handleOpenPhotoMenu}
+            accessibilityRole="button"
+            accessibilityLabel={
+              avatarUri
+                ? t('profilePhotoButtonChange')
+                : t('profilePhotoButtonAdd')
+            }
+            style={styles.avatarTapWrap}
           >
-            <Text style={styles.avatarInitial}>{avatarInitial}</Text>
-          </View>
+            <ProfileAvatar
+              name={name || '?'}
+              avatarColor={avatarColor}
+              avatarUri={avatarUri}
+              size={64}
+              borderColor={colors.border}
+            />
+            <View
+              style={[
+                styles.cameraBadge,
+                {
+                  backgroundColor: colors.primary,
+                  borderColor: colors.surface,
+                },
+              ]}
+            >
+              <Ionicons name="camera" size={13} color="#FFFFFF" />
+            </View>
+          </Pressable>
 
           <View style={styles.nameFieldWrap}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
@@ -263,6 +364,51 @@ export function ProfileForm({
               ]}
             />
           </View>
+        </View>
+
+        <View style={styles.photoActionsRow}>
+          <Pressable
+            onPress={handleOpenPhotoMenu}
+            accessibilityRole="button"
+            style={[
+              styles.photoPillBtn,
+              {
+                backgroundColor: colors.primarySoft,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Ionicons name="image-outline" size={16} color={colors.primary} />
+            <Text style={[styles.photoPillText, { color: colors.primary }]}>
+              {avatarUri
+                ? t('profilePhotoButtonChange')
+                : t('profilePhotoButtonAdd')}
+            </Text>
+          </Pressable>
+
+          {avatarUri ? (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                setAvatarUri(null);
+              }}
+              accessibilityRole="button"
+              style={[
+                styles.photoPillBtn,
+                {
+                  backgroundColor: colors.dangerSoft,
+                  borderColor: colors.dangerBorder,
+                },
+              ]}
+            >
+              <Ionicons name="trash-outline" size={15} color={colors.danger} />
+              <Text
+                style={[styles.photoPillText, { color: colors.dangerText }]}
+              >
+                {t('photoRemove')}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {nameError ? (
@@ -571,21 +717,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
-  avatarPreview: {
-    width: 56,
-    height: 56,
+  avatarTapWrap: {
+    position: 'relative',
+  },
+  cameraBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 24,
+    height: 24,
     borderRadius: radius.full,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  avatarInitial: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '800',
   },
   nameFieldWrap: {
     flex: 1,
     gap: 6,
+  },
+  photoActionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  photoPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  photoPillText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   label: {
     fontSize: 13,

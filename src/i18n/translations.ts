@@ -106,12 +106,13 @@ const it = {
   homeOfflineCountPlural: 'prodotti pronti offline',
   scannerTitle: 'Scanner codice a barre',
   scannerHint: 'Inquadra il codice a barre dentro il riquadro',
-  scannerTorchOn: 'Torcia accesa',
+  scannerTorchOn: 'Torcia ON',
   scannerTorchOff: 'Torcia',
-  scannerManualButton: 'Inserisci a mano',
+  scannerManualButton: 'Codice',
+  scannerOcrButton: 'Etichetta',
   scannerPermissionTitle: 'Serve l’accesso alla fotocamera',
   scannerPermissionBody:
-    'OkToEat usa la fotocamera solo per scansionare i codici a barre e, nella Fase 6, fotografare le etichette degli ingredienti.',
+    'OkToEat usa la fotocamera per scansionare i codici a barre e fotografare le etichette degli ingredienti.',
   scannerPermissionButton: 'Consenti fotocamera',
   scannerManualTitle: 'Inserisci codice a barre',
   scannerManualSubtitle:
@@ -123,6 +124,7 @@ const it = {
   productLoading: 'Ricerca prodotto su Open Food Facts...',
   productSourceOnline: 'Open Food Facts · Online',
   productSourceCache: 'Cache locale · Offline',
+  productSourceOcr: 'Etichetta OCR · Verificata',
   productOfflineFallback:
     'Connessione assente: mostrati gli ultimi dati salvati sul telefono.',
   productRefreshButton: 'Aggiorna',
@@ -130,13 +132,13 @@ const it = {
   productIngredientsTitle: 'Ingredienti rilevati',
   productIngredientsMissingTitle: 'Ingredienti mancanti o incompleti',
   productIngredientsMissingBody:
-    'Nei dati disponibili manca l’elenco completo degli ingredienti. Per sicurezza questo prodotto non potrà mai ricevere un semaforo verde. Nella Fase 6 potrai fotografare l’etichetta (OCR).',
+    'Nei dati disponibili manca l’elenco completo degli ingredienti. Per sicurezza questo prodotto non potrà mai ricevere un semaforo verde. Fotografa l’etichetta qui sotto per analizzarlo.',
   productAllergensTagsTitle: 'Allergeni dichiarati (Open Food Facts)',
   productTracesTagsTitle: 'Possibili tracce dichiarate',
   productNoneDeclared: 'Nessuno segnalato nei tag',
   productNotFoundTitle: 'Prodotto non trovato',
   productNotFoundBody:
-    'Questo codice a barre non è presente su Open Food Facts. Nella Fase 6 potrai fotografare l’etichetta con OCR per analizzare gli ingredienti.',
+    'Questo codice a barre non è ancora su Open Food Facts. Fotografa l’etichetta degli ingredienti per analizzarlo subito e salvarlo offline.',
   productNetworkErrorTitle: 'Connessione non disponibile',
   productNetworkErrorBody:
     'Impossibile contattare Open Food Facts e questo prodotto non è ancora salvato nella cache offline.',
@@ -180,6 +182,101 @@ const it = {
     'Hai modificato questo profilo senza salvare. Se esci ora le modifiche andranno perse.',
   unsavedChangesStay: 'Resta',
   unsavedChangesDiscard: 'Esci senza salvare',
+
+  // Fase 6 — OCR Etichette & Alternative sicure
+  productOcrActionButton: 'Fotografa etichetta (OCR)',
+  productOcrActionSubtitle:
+    'Leggi gli ingredienti dalla confezione e confermali',
+  productOcrEditButton: 'Aggiorna da foto etichetta',
+  productOcrBannerTitle: 'Etichetta OCR · Verificata',
+  productOcrBannerSubtitle: 'Salvata nel tuo catalogo personale offline.',
+  ocrScreenTitle: 'Lettura etichetta (OCR)',
+  ocrCameraHint: 'Inquadra da vicino e ben a fuoco la lista ingredienti',
+  ocrTakePhotoButton: 'Scatta',
+  ocrTypeManuallyButton: 'Scrivi a mano',
+  ocrManualShortButton: 'A mano',
+  ocrProcessingTitle: 'Lettura testo in corso...',
+  ocrProcessingSubtitle:
+    'Compressione foto ed estrazione ingredienti tramite OCR.',
+  ocrReviewTitle: 'Controlla e conferma il testo',
+  ocrReviewSafetyBanner:
+    'Controlla sempre il testo estratto rispetto all’etichetta fisica prima di analizzarlo: l’OCR può saltare o storpiare alcune parole.',
+  ocrAutoTrimmedHint:
+    'Abbiamo isolato solo la lista ingredienti dalla foto. Se manca qualcosa, passa al testo completo.',
+  ocrModeIngredients: 'Solo ingredienti',
+  ocrModeFullText: 'Testo completo OCR',
+  ocrProductNameLabel: 'Nome del prodotto (facoltativo)',
+  ocrProductNamePlaceholder: 'Es. Biscotti artigianali, Pane di semola...',
+  ocrProductDefaultName: 'Prodotto da etichetta',
+  ocrIngredientsLabel: 'Ingredienti estratti (modificabili)',
+  ocrIngredientsPlaceholder:
+    'Scrivi o correggi gli ingredienti esattamente come riportati sulla confezione...',
+  ocrIngredientsRequiredError:
+    'Inserisci almeno gli ingredienti prima di avviare l’analisi.',
+  ocrConfirmAnalyzeButton: 'Conferma e analizza allergeni',
+  ocrRetakeButton: 'Scatta un’altra foto',
+  ocrErrorNoText:
+    'Nessun testo leggibile rilevato. Avvicinati di più con buona luce oppure scrivi gli ingredienti manualmente qui sotto.',
+  ocrErrorNetwork:
+    'Servizio OCR non raggiungibile (controlla la connessione). Puoi comunque digitare gli ingredienti qui sotto.',
+  ocrErrorGeneric:
+    'Lettura automatica non riuscita. Puoi riprovare con una foto più nitida o scrivere gli ingredienti qui sotto.',
+  alternativesTitle: 'Alternative adatte alla famiglia',
+  alternativesSubtitle:
+    'Prodotti della stessa categoria che risultano verdi per tutti i profili.',
+  alternativesLoading: 'Ricerca alternative sicure su Open Food Facts...',
+  alternativesEmpty:
+    'Nessuna alternativa completamente verde trovata in questa categoria al momento.',
+  alternativesNetworkError:
+    'Impossibile cercare alternative in questo momento. Controlla la connessione e riprova.',
+  alternativesRetry: 'Riprova ricerca',
+  alternativesGreenTag: 'Verde per tutti*',
+  alternativesSafetyNote:
+    'Controlla sempre anche l’etichetta fisica dell’eventuale prodotto alternativo.',
+
+  // Fase 6.1 — Catalogo personale
+  homeCatalogTitle: 'Catalogo personale e offline',
+  homeCatalogOpen: 'Apri',
+  homeCatalogOcrSingle: '1 etichetta OCR',
+  homeCatalogOcrPlural: 'etichette OCR',
+  catalogTitle: 'Catalogo personale',
+  catalogSubtitle:
+    'Prodotti salvati offline sul telefono, incluse le etichette lette via OCR.',
+  catalogSearchPlaceholder: 'Cerca per nome, marca o codice...',
+  catalogFilterAll: 'Tutti',
+  catalogFilterOcr: 'Etichette OCR',
+  catalogFilterOff: 'Open Food Facts',
+  catalogEmptyAll:
+    'Nessun prodotto nel catalogo personale. Scansiona un codice a barre o fotografa un’etichetta per iniziare.',
+  catalogEmptyOcr:
+    'Nessuna etichetta OCR salvata. Fotografa un prodotto non presente su Open Food Facts per aggiungerlo qui.',
+  catalogEmptySearch: 'Nessun prodotto corrisponde alla ricerca.',
+  catalogAddOcrButton: 'Aggiungi da etichetta (OCR)',
+  catalogDeleteTitle: 'Rimuovere dal catalogo?',
+  catalogDeleteBody:
+    'Questo prodotto verrà eliminato dalla memoria locale del telefono.',
+
+  // Fase 6.2 — Foto profili & Foto copertina prodotti OCR
+  profilePhotoButtonAdd: 'Aggiungi foto',
+  profilePhotoButtonChange: 'Cambia foto',
+  profilePhotoSheetTitle: 'Foto profilo',
+  profilePhotoSheetBody:
+    'Scegli come impostare la foto per questo familiare (salvata solo sul telefono).',
+  photoTakeCamera: 'Scatta foto',
+  photoChooseLibrary: 'Scegli dalla galleria',
+  photoRemove: 'Rimuovi foto',
+  photoPermissionDeniedTitle: 'Permesso richiesto',
+  photoPermissionDeniedBody:
+    'Consenti l’accesso a fotocamera o galleria nelle impostazioni del telefono per scegliere una foto.',
+  photoPickError: 'Impossibile caricare questa immagine. Riprova.',
+  ocrProductPhotoLabel: 'Foto del prodotto (facoltativa)',
+  ocrProductPhotoHint:
+    'Aggiungi la foto della confezione per riconoscerla subito nel catalogo personale.',
+  ocrProductPhotoAdd: 'Aggiungi foto prodotto',
+  ocrProductPhotoChange: 'Cambia foto',
+  ocrProductPhotoSheetTitle: 'Foto del prodotto',
+  ocrProductPhotoSheetBody:
+    'Fotografa la confezione o scegli un’immagine dalla galleria.',
 } as const;
 
 export type TranslationKey = keyof typeof it;
@@ -290,12 +387,13 @@ const en: Record<TranslationKey, string> = {
   homeOfflineCountPlural: 'products ready offline',
   scannerTitle: 'Barcode scanner',
   scannerHint: 'Align the barcode inside the frame',
-  scannerTorchOn: 'Torch on',
+  scannerTorchOn: 'Torch ON',
   scannerTorchOff: 'Torch',
-  scannerManualButton: 'Enter manually',
+  scannerManualButton: 'Barcode',
+  scannerOcrButton: 'Label',
   scannerPermissionTitle: 'Camera access needed',
   scannerPermissionBody:
-    'OkToEat uses the camera only to scan barcodes and, in Phase 6, photograph ingredient labels.',
+    'OkToEat uses the camera to scan barcodes and photograph ingredient labels.',
   scannerPermissionButton: 'Allow camera',
   scannerManualTitle: 'Enter barcode',
   scannerManualSubtitle: 'Type the 8–14 digits printed below the barcode.',
@@ -305,6 +403,7 @@ const en: Record<TranslationKey, string> = {
   productLoading: 'Looking up product on Open Food Facts...',
   productSourceOnline: 'Open Food Facts · Online',
   productSourceCache: 'Local cache · Offline',
+  productSourceOcr: 'OCR Label · Verified',
   productOfflineFallback:
     'No internet connection: showing the latest data saved on this phone.',
   productRefreshButton: 'Refresh',
@@ -312,13 +411,13 @@ const en: Record<TranslationKey, string> = {
   productIngredientsTitle: 'Detected ingredients',
   productIngredientsMissingTitle: 'Missing or incomplete ingredients',
   productIngredientsMissingBody:
-    'Available data does not include the full ingredient list. For safety, this product can never get a green light. In Phase 6 you will be able to scan the label (OCR).',
+    'Available data does not include the full ingredient list. For safety, this product can never get a green light. Photograph the label below to analyze it.',
   productAllergensTagsTitle: 'Declared allergens (Open Food Facts)',
   productTracesTagsTitle: 'Declared possible traces',
   productNoneDeclared: 'None listed in tags',
   productNotFoundTitle: 'Product not found',
   productNotFoundBody:
-    'This barcode is not in Open Food Facts yet. In Phase 6 you will be able to photograph the label with OCR to analyze ingredients.',
+    'This barcode is not on Open Food Facts yet. Photograph the ingredient label to analyze it right away and save it offline.',
   productNetworkErrorTitle: 'Connection unavailable',
   productNetworkErrorBody:
     'Could not reach Open Food Facts and this product is not saved in your offline cache yet.',
@@ -361,6 +460,101 @@ const en: Record<TranslationKey, string> = {
     'You have unsaved changes to this profile. If you leave now, they will be lost.',
   unsavedChangesStay: 'Stay',
   unsavedChangesDiscard: 'Discard changes',
+
+  // Phase 6 — OCR Labels & Safe Alternatives
+  productOcrActionButton: 'Photo label (OCR)',
+  productOcrActionSubtitle:
+    'Read ingredients from the package and confirm them',
+  productOcrEditButton: 'Update from label photo',
+  productOcrBannerTitle: 'OCR Label · Verified',
+  productOcrBannerSubtitle: 'Saved in your offline personal catalog.',
+  ocrScreenTitle: 'Label reader (OCR)',
+  ocrCameraHint: 'Frame the ingredient list closely and in sharp focus',
+  ocrTakePhotoButton: 'Snap',
+  ocrTypeManuallyButton: 'Type manually',
+  ocrManualShortButton: 'Manual',
+  ocrProcessingTitle: 'Reading label text...',
+  ocrProcessingSubtitle:
+    'Compressing photo and extracting ingredients via OCR.',
+  ocrReviewTitle: 'Review & confirm text',
+  ocrReviewSafetyBanner:
+    'Always compare the extracted text with the physical label before analyzing: OCR can miss or misread words.',
+  ocrAutoTrimmedHint:
+    'We isolated only the ingredient list from the photo. If anything is missing, switch to full text.',
+  ocrModeIngredients: 'Ingredients only',
+  ocrModeFullText: 'Full OCR text',
+  ocrProductNameLabel: 'Product name (optional)',
+  ocrProductNamePlaceholder: 'E.g. Artisan biscuits, Sourdough bread...',
+  ocrProductDefaultName: 'Product from label',
+  ocrIngredientsLabel: 'Extracted ingredients (editable)',
+  ocrIngredientsPlaceholder:
+    'Type or fix the ingredients exactly as printed on the package...',
+  ocrIngredientsRequiredError:
+    'Please enter the ingredients before running the analysis.',
+  ocrConfirmAnalyzeButton: 'Confirm & analyze allergens',
+  ocrRetakeButton: 'Take another photo',
+  ocrErrorNoText:
+    'No readable text detected. Move closer with better lighting or type the ingredients manually below.',
+  ocrErrorNetwork:
+    'OCR service unreachable (check your connection). You can still type the ingredients manually below.',
+  ocrErrorGeneric:
+    'Automatic reading failed. Try a sharper photo or type the ingredients manually below.',
+  alternativesTitle: 'Family-safe alternatives',
+  alternativesSubtitle:
+    'Products in the same category that score green for every profile.',
+  alternativesLoading: 'Searching safe alternatives on Open Food Facts...',
+  alternativesEmpty:
+    'No fully green alternatives found in this category right now.',
+  alternativesNetworkError:
+    'Could not search alternatives right now. Check your connection and try again.',
+  alternativesRetry: 'Retry search',
+  alternativesGreenTag: 'Green for all*',
+  alternativesSafetyNote:
+    'Always double-check the physical label of any alternative product too.',
+
+  // Phase 6.1 — Personal Catalog
+  homeCatalogTitle: 'Personal & offline catalog',
+  homeCatalogOpen: 'Open',
+  homeCatalogOcrSingle: '1 OCR label',
+  homeCatalogOcrPlural: 'OCR labels',
+  catalogTitle: 'Personal catalog',
+  catalogSubtitle:
+    'Products saved offline on this device, including labels read via OCR.',
+  catalogSearchPlaceholder: 'Search by name, brand, or barcode...',
+  catalogFilterAll: 'All',
+  catalogFilterOcr: 'OCR labels',
+  catalogFilterOff: 'Open Food Facts',
+  catalogEmptyAll:
+    'No products in your personal catalog yet. Scan a barcode or photograph a label to start.',
+  catalogEmptyOcr:
+    'No OCR labels saved yet. Photograph a product missing from Open Food Facts to add it here.',
+  catalogEmptySearch: 'No products match your search.',
+  catalogAddOcrButton: 'Add from label (OCR)',
+  catalogDeleteTitle: 'Remove from catalog?',
+  catalogDeleteBody:
+    'This product will be removed from local device storage.',
+
+  // Phase 6.2 — Profile photos & OCR product cover photos
+  profilePhotoButtonAdd: 'Add photo',
+  profilePhotoButtonChange: 'Change photo',
+  profilePhotoSheetTitle: 'Profile photo',
+  profilePhotoSheetBody:
+    'Choose how to set a photo for this family member (stored locally only).',
+  photoTakeCamera: 'Take photo',
+  photoChooseLibrary: 'Choose from library',
+  photoRemove: 'Remove photo',
+  photoPermissionDeniedTitle: 'Permission needed',
+  photoPermissionDeniedBody:
+    'Allow camera or photo library access in your phone settings to pick a photo.',
+  photoPickError: 'Could not load this image. Please try again.',
+  ocrProductPhotoLabel: 'Product photo (optional)',
+  ocrProductPhotoHint:
+    'Add a photo of the package to spot it easily in your personal catalog.',
+  ocrProductPhotoAdd: 'Add product photo',
+  ocrProductPhotoChange: 'Change photo',
+  ocrProductPhotoSheetTitle: 'Product photo',
+  ocrProductPhotoSheetBody:
+    'Photograph the package or choose an image from your library.',
 };
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {

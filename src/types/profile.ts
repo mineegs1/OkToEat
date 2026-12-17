@@ -39,6 +39,7 @@ export interface FamilyProfile {
   id: string;
   name: string;
   avatarColor: string;
+  avatarUri?: string | null;
   allergens: ProfileAllergen[];
   createdAt: string;
   updatedAt: string;

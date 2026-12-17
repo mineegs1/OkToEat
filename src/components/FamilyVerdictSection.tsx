@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BentoCard } from '@/components/BentoCard';
+import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { VerdictBadge } from '@/components/VerdictBadge';
 import { translateOffTag } from '@/engine/allergenDictionary';
 import {
@@ -194,13 +195,13 @@ export function FamilyVerdictSection({
               ]}
             >
               <View style={styles.profileHeader}>
-                <View
-                  style={[styles.avatar, { backgroundColor: item.avatarColor }]}
-                >
-                  <Text style={styles.avatarLetter}>
-                    {item.profileName.charAt(0).toUpperCase()}
-                  </Text>
-                </View>
+                <ProfileAvatar
+                  name={item.profileName}
+                  avatarColor={item.avatarColor}
+                  avatarUri={item.avatarUri}
+                  size={36}
+                  borderColor={colors.border}
+                />
 
                 <Text
                   style={[styles.profileName, { color: colors.text }]}
@@ -364,18 +365,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-  },
-  avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarLetter: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
   },
   profileName: {
     flex: 1,

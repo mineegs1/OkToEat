@@ -14,9 +14,9 @@
 - [x] **Fase 3:** Onboarding, Profili familiari & GDPR (`expo-sqlite`, consenso Art. 9 GDPR, 14 allergeni UE + lattosio + voci personalizzate, livelli gravità, tracce, cancellazione totale dati)
 - [x] **Fase 4:** Scanner codice a barre & Open Food Facts (`expo-camera` con torcia e inserimento manuale, API v2 con `User-Agent`, cache offline SQLite)
 - [x] **Fase 5:** Motore deterministico allergeni & test automatici (dizionario sinonimi/derivati IT/EN, codici E, latte vs lattosio, residui delattosati, traduzione tag OFF, rilevamento lingua reale etichetta, avviso modifiche non salvate, 14 test verdi con Vitest)
-- [ ] **Fase 6:** OCR etichette & suggerimento alternative (prossima)
-- [ ] **Fase 7:** Cronologia, preferiti, lista spesa condivisa & Supabase
+- [x] **Fase 6:** OCR etichette, Alternative sicure, Catalogo personale & Foto (`expo-image-manipulator` + `expo-image-picker`, Strategy Pattern OCR con conferma obbligatoria e filtro intelligente lista ingredienti, ricerca alternative CDN filtrate su tutta la famiglia con controllo qualità lista ingredienti, catalogo personale offline con filtri/ricerca, foto profili e copertine prodotti OCR salvate in SQLite, 22 test verdi con Vitest)
+- [ ] **Fase 7:** Cronologia, preferiti, lista spesa condivisa & Supabase (prossima)
 - [ ] **Fase 8:** Accessibilità, test finali, build APK & Portfolio GitHub
 
 ## Prossimo passo
-- Avviare Fase 6: lettura etichette via foto + OCR (Strategy Pattern, conferma obbligatoria utente, salvataggio locale in cache) e suggerimento automatico di prodotti alternativi sicuri per tutta la famiglia.
+- Avviare Fase 7: cronologia scansioni, prodotti preferiti, lista della spesa locale (offline-first) e sincronizzazione opzionale della lista spesa tra familiari tramite Supabase (free tier, 0 €).

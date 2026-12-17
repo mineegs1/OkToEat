@@ -138,6 +138,7 @@ export default function ProfileEditorScreen() {
             key={existing?.id ?? 'new'}
             initialName={existing?.name ?? ''}
             initialAvatarColor={defaultColor}
+            initialAvatarUri={existing?.avatarUri ?? null}
             initialAllergens={existing?.allergens ?? []}
             submitLabel={t('saveProfileButton')}
             onSubmit={handleSave}

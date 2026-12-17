@@ -1,16 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
+import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { TactileButton } from '@/components/TactileButton';
 import { getAllergenDisplayName } from '@/data/allergensCatalog';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -56,101 +51,88 @@ export default function ProfilesScreen() {
           </Text>
         </View>
 
-        {profiles.length === 0 ? (
-          <BentoCard>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {t('homeProfilesCountEmpty')}
-            </Text>
-          </BentoCard>
-        ) : (
-          <View style={styles.list}>
-            {profiles.map((profile) => {
-              const count = profile.allergens.length;
-              const countLabel =
-                count === 0
-                  ? t('noAllergensBadge')
-                  : count === 1
-                    ? t('allergenCountSingle')
-                    : `${count} ${t('allergenCountPlural')}`;
+        <View style={styles.list}>
+          {profiles.map((profile) => {
+            const countLabel =
+              profile.allergens.length === 0
+                ? t('noAllergensBadge')
+                : profile.allergens.length === 1
+                  ? t('allergenCountSingle')
+                  : `${profile.allergens.length} ${t('allergenCountPlural')}`;
 
-              return (
-                <BentoCard
-                  key={profile.id}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/profile-editor',
-                      params: { id: profile.id },
-                    })
-                  }
-                  accessibilityLabel={`${profile.name}, ${countLabel}`}
-                  style={styles.profileCard}
-                >
-                  <View style={styles.profileTop}>
-                    <View
+            return (
+              <BentoCard
+                key={profile.id}
+                onPress={() =>
+                  router.push({
+                    pathname: '/profile-editor',
+                    params: { id: profile.id },
+                  })
+                }
+                style={styles.profileCard}
+              >
+                <View style={styles.profileTop}>
+                  <ProfileAvatar
+                    name={profile.name}
+                    avatarColor={profile.avatarColor}
+                    avatarUri={profile.avatarUri}
+                    size={48}
+                    borderColor={colors.border}
+                  />
+                  <View style={styles.profileMeta}>
+                    <Text style={[styles.profileName, { color: colors.text }]}>
+                      {profile.name}
+                    </Text>
+                    <Text
                       style={[
-                        styles.avatar,
-                        { backgroundColor: profile.avatarColor },
+                        styles.profileCount,
+                        { color: colors.textSecondary },
                       ]}
                     >
-                      <Text style={styles.avatarLetter}>
-                        {profile.name.charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
-                    <View style={styles.profileInfo}>
-                      <Text style={[styles.profileName, { color: colors.text }]}>
-                        {profile.name}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.profileCount,
-                          { color: colors.textSecondary },
-                        ]}
-                      >
-                        {countLabel}
-                      </Text>
-                    </View>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={20}
-                      color={colors.textMuted}
-                    />
+                      {countLabel}
+                    </Text>
                   </View>
+                  <Ionicons
+                    name="chevron-forward"
+                    size={20}
+                    color={colors.textMuted}
+                  />
+                </View>
 
-                  {count > 0 ? (
-                    <View style={styles.tagsWrap}>
-                      {profile.allergens.map((item) => {
-                        const tagBg =
-                          item.severity === 'severe'
-                            ? colors.dangerSoft
-                            : item.severity === 'allergy'
-                              ? colors.warningSoft
-                              : colors.primarySoft;
-                        const tagText =
-                          item.severity === 'severe'
-                            ? colors.dangerText
-                            : item.severity === 'allergy'
-                              ? colors.warningText
-                              : colors.primary;
+                {profile.allergens.length > 0 ? (
+                  <View style={styles.tagsWrap}>
+                    {profile.allergens.map((item) => {
+                      const bg =
+                        item.severity === 'severe'
+                          ? colors.dangerSoft
+                          : item.severity === 'allergy'
+                            ? colors.warningSoft
+                            : colors.primarySoft;
+                      const fg =
+                        item.severity === 'severe'
+                          ? colors.dangerText
+                          : item.severity === 'allergy'
+                            ? colors.warningText
+                            : colors.primary;
 
-                        return (
-                          <View
-                            key={item.id}
-                            style={[styles.tag, { backgroundColor: tagBg }]}
-                          >
-                            <Text style={[styles.tagText, { color: tagText }]}>
-                              {getAllergenDisplayName(item, language)}
-                              {item.avoidTraces ? ` · ${t('tracesTag')}` : ''}
-                            </Text>
-                          </View>
-                        );
-                      })}
-                    </View>
-                  ) : null}
-                </BentoCard>
-              );
-            })}
-          </View>
-        )}
+                      return (
+                        <View
+                          key={item.id}
+                          style={[styles.tag, { backgroundColor: bg }]}
+                        >
+                          <Text style={[styles.tagText, { color: fg }]}>
+                            {getAllergenDisplayName(item, language)}
+                            {item.avoidTraces ? ` · ${t('tracesTag')}` : ''}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </BentoCard>
+            );
+          })}
+        </View>
       </ScrollView>
 
       <View
@@ -201,11 +183,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
   },
   subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  emptyText: {
-    fontSize: 15,
+    fontSize: 14,
+    lineHeight: 20,
   },
   list: {
     gap: spacing.md,
@@ -218,19 +197,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
-  avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarLetter: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  profileInfo: {
+  profileMeta: {
     flex: 1,
     gap: 2,
   },

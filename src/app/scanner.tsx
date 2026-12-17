@@ -60,6 +60,12 @@ export default function ScannerScreen() {
     [router]
   );
 
+  const openLabelOcr = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setTorchEnabled(false);
+    router.push('/label-ocr');
+  }, [router]);
+
   const handleBarcodeScanned = (result: BarcodeScanningResult) => {
     if (scanLockRef.current || manualOpen) return;
     const clean = sanitizeBarcode(result.data);
@@ -230,7 +236,30 @@ export default function ScannerScreen() {
             <Text
               style={[styles.manualFallbackText, { color: colors.primary }]}
             >
-              {t('scannerManualButton')}
+              {t('scannerManualTitle')}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={openLabelOcr}
+            accessibilityRole="button"
+            style={[
+              styles.manualFallbackBtn,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Ionicons
+              name="document-text-outline"
+              size={20}
+              color={colors.primary}
+            />
+            <Text
+              style={[styles.manualFallbackText, { color: colors.primary }]}
+            >
+              {t('ocrTypeManuallyButton')}
             </Text>
           </Pressable>
         </View>
@@ -284,7 +313,7 @@ export default function ScannerScreen() {
           </View>
         </View>
 
-        {/* Comandi in basso nella zona del pollice */}
+        {/* 3 comandi ergonomici in basso nella zona del pollice */}
         <View style={styles.bottomControls}>
           <Pressable
             onPress={() => {
@@ -305,7 +334,7 @@ export default function ScannerScreen() {
               size={22}
               color="#FFFFFF"
             />
-            <Text style={styles.controlActionText}>
+            <Text style={styles.controlActionText} numberOfLines={1}>
               {torchEnabled ? t('scannerTorchOn') : t('scannerTorchOff')}
             </Text>
           </Pressable>
@@ -321,8 +350,19 @@ export default function ScannerScreen() {
             style={styles.controlAction}
           >
             <Ionicons name="keypad-outline" size={22} color="#FFFFFF" />
-            <Text style={styles.controlActionText}>
+            <Text style={styles.controlActionText} numberOfLines={1}>
               {t('scannerManualButton')}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={openLabelOcr}
+            accessibilityRole="button"
+            style={styles.controlAction}
+          >
+            <Ionicons name="document-text-outline" size={22} color="#FFFFFF" />
+            <Text style={styles.controlActionText} numberOfLines={1}>
+              {t('scannerOcrButton')}
             </Text>
           </Pressable>
         </View>
@@ -473,22 +513,22 @@ const styles = StyleSheet.create({
   },
   bottomControls: {
     flexDirection: 'row',
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   controlAction: {
     flex: 1,
-    minHeight: 58,
+    minHeight: 64,
     borderRadius: radius.lg,
     backgroundColor: 'rgba(15, 23, 42, 0.78)',
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
   },
   controlActionText: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: '700',
   },
   modalBackdrop: {

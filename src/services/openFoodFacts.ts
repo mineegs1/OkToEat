@@ -1,29 +1,26 @@
 import { getCachedProduct, saveCachedProduct } from '@/db/database';
 import { type Language } from '@/i18n/translations';
+import {
+    mapOffProduct,
+    OFF_API_BASE,
+    OFF_FIELDS,
+    OFF_SEARCH_BASE,
+    OFF_USER_AGENT,
+    type OffApiProduct,
+} from '@/services/openFoodFactsMapper';
 import { type Product, type ProductLookupResult } from '@/types/product';
 
-const OFF_API_BASE = 'https://world.openfoodfacts.org/api/v2/product';
-const OFF_USER_AGENT = 'OkToEat/1.0 (React Native; Expo; Portfolio App)';
+export {
+    mapOffProduct,
+    OFF_API_BASE,
+    OFF_FIELDS,
+    OFF_SEARCH_BASE,
+    OFF_USER_AGENT,
+    type OffApiProduct
+};
+
 const REQUEST_TIMEOUT_MS = 10_000;
 const CACHE_FRESH_MS = 7 * 24 * 60 * 60 * 1000; // 7 giorni
-
-const OFF_FIELDS = [
-  'code',
-  'product_name',
-  'product_name_it',
-  'product_name_en',
-  'brands',
-  'quantity',
-  'image_front_small_url',
-  'image_url',
-  'ingredients_text',
-  'ingredients_text_it',
-  'ingredients_text_en',
-  'allergens_tags',
-  'traces_tags',
-  'ingredients_tags',
-  'categories_tags',
-].join(',');
 
 const ITALIAN_INGREDIENT_MARKERS = [
   'zucchero',
@@ -88,24 +85,6 @@ const ENGLISH_INGREDIENT_MARKERS = [
   'ingredients',
 ] as const;
 
-interface OffApiProduct {
-  code?: string;
-  product_name?: string;
-  product_name_it?: string;
-  product_name_en?: string;
-  brands?: string;
-  quantity?: string;
-  image_front_small_url?: string;
-  image_url?: string;
-  ingredients_text?: string;
-  ingredients_text_it?: string;
-  ingredients_text_en?: string;
-  allergens_tags?: string[];
-  traces_tags?: string[];
-  ingredients_tags?: string[];
-  categories_tags?: string[];
-}
-
 interface OffApiResponse {
   status?: number;
   product?: OffApiProduct;
@@ -126,57 +105,14 @@ export function isValidBarcode(barcode: string): boolean {
   return /^\d{8,14}$/.test(barcode);
 }
 
-function cleanText(value?: string | null): string | null {
-  if (!value) return null;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
-
-function cleanTags(tags?: string[]): string[] {
-  if (!Array.isArray(tags)) return [];
-  return tags
-    .map((tag) => tag.trim().toLowerCase())
-    .filter((tag) => tag.length > 0);
+export function isLocalOcrId(value: string): boolean {
+  return /^ocr_[a-z0-9_]+$/i.test(value.trim());
 }
 
 function isCacheFresh(fetchedAt: string): boolean {
   const timestamp = Date.parse(fetchedAt);
   if (Number.isNaN(timestamp)) return false;
   return Date.now() - timestamp < CACHE_FRESH_MS;
-}
-
-function mapOffProduct(barcode: string, raw: OffApiProduct): Product {
-  const name =
-    cleanText(raw.product_name_it) ??
-    cleanText(raw.product_name) ??
-    cleanText(raw.product_name_en) ??
-    barcode;
-
-  const ingredientsTextIt = cleanText(raw.ingredients_text_it);
-  const ingredientsTextEn = cleanText(raw.ingredients_text_en);
-  const ingredientsTextFallback = cleanText(raw.ingredients_text);
-
-  const hasIngredientsData = Boolean(
-    ingredientsTextIt || ingredientsTextEn || ingredientsTextFallback
-  );
-
-  return {
-    barcode,
-    name,
-    brand: cleanText(raw.brands),
-    imageUrl: cleanText(raw.image_front_small_url) ?? cleanText(raw.image_url),
-    quantity: cleanText(raw.quantity),
-    ingredientsTextIt,
-    ingredientsTextEn,
-    ingredientsTextFallback,
-    allergensTags: cleanTags(raw.allergens_tags),
-    tracesTags: cleanTags(raw.traces_tags),
-    ingredientsTags: cleanTags(raw.ingredients_tags),
-    categoriesTags: cleanTags(raw.categories_tags),
-    hasIngredientsData,
-    fetchedAt: new Date().toISOString(),
-    source: 'openfoodfacts',
-  };
 }
 
 export function detectIngredientsLanguage(
@@ -260,7 +196,21 @@ export async function lookupProductByBarcode(
   rawBarcode: string,
   options?: { forceRefresh?: boolean }
 ): Promise<ProductLookupResult> {
-  const barcode = sanitizeBarcode(rawBarcode);
+  const trimmedRaw = rawBarcode.trim();
+
+  if (isLocalOcrId(trimmedRaw)) {
+    const localOcrProduct = await getCachedProduct(trimmedRaw);
+    if (localOcrProduct) {
+      return {
+        status: 'found',
+        product: localOcrProduct,
+        offlineFallback: false,
+      };
+    }
+    return { status: 'not_found', barcode: trimmedRaw };
+  }
+
+  const barcode = sanitizeBarcode(trimmedRaw);
 
   if (!isValidBarcode(barcode)) {
     return { status: 'invalid_barcode', barcode };
@@ -268,6 +218,14 @@ export async function lookupProductByBarcode(
 
   const forceRefresh = options?.forceRefresh ?? false;
   const cached = await getCachedProduct(barcode);
+
+  if (cached && cached.source === 'ocr_manual' && !forceRefresh) {
+    return {
+      status: 'found',
+      product: cached,
+      offlineFallback: false,
+    };
+  }
 
   if (cached && !forceRefresh && isCacheFresh(cached.fetchedAt)) {
     return {
@@ -295,6 +253,13 @@ export async function lookupProductByBarcode(
     });
 
     if (response.status === 404) {
+      if (cached && cached.source === 'ocr_manual') {
+        return {
+          status: 'found',
+          product: cached,
+          offlineFallback: false,
+        };
+      }
       return { status: 'not_found', barcode };
     }
 
@@ -305,6 +270,13 @@ export async function lookupProductByBarcode(
     const data = (await response.json()) as OffApiResponse;
 
     if (data.status !== 1 || !data.product) {
+      if (cached && cached.source === 'ocr_manual') {
+        return {
+          status: 'found',
+          product: cached,
+          offlineFallback: false,
+        };
+      }
       return { status: 'not_found', barcode };
     }
 

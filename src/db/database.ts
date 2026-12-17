@@ -1,7 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
 import { GDPR_POLICY_VERSION } from '@/data/allergensCatalog';
-import { type Product } from '@/types/product';
+import { type Product, type ProductDataSource } from '@/types/product';
 import {
     type AllergenSeverity,
     type CatalogAllergenId,
@@ -18,6 +18,7 @@ interface ProfileRow {
   id: string;
   name: string;
   avatar_color: string;
+  avatar_uri: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -47,6 +48,10 @@ interface CountRow {
   total: number;
 }
 
+interface TableColumnRow {
+  name: string;
+}
+
 async function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
     dbPromise = (async () => {
@@ -65,6 +70,7 @@ async function getDb(): Promise<SQLite.SQLiteDatabase> {
           id TEXT PRIMARY KEY NOT NULL,
           name TEXT NOT NULL,
           avatar_color TEXT NOT NULL,
+          avatar_uri TEXT,
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL
         );
@@ -85,6 +91,17 @@ async function getDb(): Promise<SQLite.SQLiteDatabase> {
           fetched_at TEXT NOT NULL
         );
       `);
+
+      // Migrazione automatica sicura per database già creati nelle fasi precedenti
+      const profileCols = await db.getAllAsync<TableColumnRow>(
+        'PRAGMA table_info(family_profiles)'
+      );
+      if (!profileCols.some((col) => col.name === 'avatar_uri')) {
+        await db.execAsync(
+          'ALTER TABLE family_profiles ADD COLUMN avatar_uri TEXT'
+        );
+      }
+
       return db;
     })();
   }
@@ -142,7 +159,7 @@ export async function saveGdprConsent(
 export async function getAllProfiles(): Promise<FamilyProfile[]> {
   const db = await getDb();
   const profileRows = await db.getAllAsync<ProfileRow>(
-    'SELECT id, name, avatar_color, created_at, updated_at FROM family_profiles ORDER BY created_at ASC'
+    'SELECT id, name, avatar_color, avatar_uri, created_at, updated_at FROM family_profiles ORDER BY created_at ASC'
   );
   const allergenRows = await db.getAllAsync<AllergenRow>(
     'SELECT id, profile_id, catalog_id, custom_name, severity, avoid_traces FROM profile_allergens'
@@ -165,6 +182,7 @@ export async function getAllProfiles(): Promise<FamilyProfile[]> {
     id: row.id,
     name: row.name,
     avatarColor: row.avatar_color,
+    avatarUri: row.avatar_uri ?? null,
     allergens: allergensByProfile.get(row.id) ?? [],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -176,16 +194,18 @@ export async function upsertProfile(profile: FamilyProfile): Promise<void> {
 
   await db.withTransactionAsync(async () => {
     await db.runAsync(
-      `INSERT INTO family_profiles (id, name, avatar_color, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO family_profiles (id, name, avatar_color, avatar_uri, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          name = excluded.name,
          avatar_color = excluded.avatar_color,
+         avatar_uri = excluded.avatar_uri,
          updated_at = excluded.updated_at`,
       [
         profile.id,
         profile.name,
         profile.avatarColor,
+        profile.avatarUri ?? null,
         profile.createdAt,
         profile.updatedAt,
       ]
@@ -217,6 +237,22 @@ export async function deleteProfile(profileId: string): Promise<void> {
   await db.runAsync('DELETE FROM family_profiles WHERE id = ?', [profileId]);
 }
 
+function hydrateCachedRow(row: CachedProductRow): Product | null {
+  try {
+    const parsed = JSON.parse(row.payload_json) as Product;
+    const restoredSource: ProductDataSource =
+      parsed.source === 'ocr_manual' ? 'ocr_manual' : 'cache';
+
+    return {
+      ...parsed,
+      fetchedAt: row.fetched_at,
+      source: restoredSource,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function getCachedProduct(
   barcode: string
 ): Promise<Product | null> {
@@ -227,24 +263,31 @@ export async function getCachedProduct(
   );
 
   if (!row) return null;
+  return hydrateCachedRow(row);
+}
 
-  try {
-    const parsed = JSON.parse(row.payload_json) as Product;
-    return {
-      ...parsed,
-      fetchedAt: row.fetched_at,
-      source: 'cache',
-    };
-  } catch {
-    return null;
+export async function getAllCachedProducts(): Promise<Product[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<CachedProductRow>(
+    'SELECT barcode, payload_json, fetched_at FROM cached_products ORDER BY fetched_at DESC'
+  );
+
+  const products: Product[] = [];
+  for (const row of rows) {
+    const hydrated = hydrateCachedRow(row);
+    if (hydrated) products.push(hydrated);
   }
+  return products;
 }
 
 export async function saveCachedProduct(product: Product): Promise<void> {
   const db = await getDb();
+  const persistedSource: ProductDataSource =
+    product.source === 'ocr_manual' ? 'ocr_manual' : 'cache';
+
   const toStore: Product = {
     ...product,
-    source: 'cache',
+    source: persistedSource,
   };
 
   await db.runAsync(
@@ -255,6 +298,11 @@ export async function saveCachedProduct(product: Product): Promise<void> {
        fetched_at = excluded.fetched_at`,
     [product.barcode, JSON.stringify(toStore), product.fetchedAt]
   );
+}
+
+export async function deleteCachedProduct(barcode: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM cached_products WHERE barcode = ?', [barcode]);
 }
 
 export async function getCachedProductsCount(): Promise<number> {

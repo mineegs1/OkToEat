@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     Pressable,
@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
 import { FamilyVerdictSection } from '@/components/FamilyVerdictSection';
+import { SafeAlternativesSection } from '@/components/SafeAlternativesSection';
 import { TactileButton } from '@/components/TactileButton';
 import { VerdictBadge } from '@/components/VerdictBadge';
 import { translateOffTag } from '@/engine/allergenDictionary';
@@ -22,6 +23,7 @@ import { evaluateProductForFamily } from '@/engine/allergenEngine';
 import { useLanguage } from '@/i18n/LanguageContext';
 import {
     getPreferredIngredientsInfo,
+    isLocalOcrId,
     lookupProductByBarcode,
 } from '@/services/openFoodFacts';
 import { useFamily } from '@/store/FamilyContext';
@@ -51,16 +53,32 @@ export default function ProductScreen() {
     [barcode]
   );
 
-  useEffect(() => {
-    loadProduct(false);
-  }, [loadProduct]);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      setIsLoading(true);
+
+      lookupProductByBarcode(barcode, { forceRefresh: false }).then(
+        (lookup) => {
+          if (active) {
+            setResult(lookup);
+            setIsLoading(false);
+          }
+        }
+      );
+
+      return () => {
+        active = false;
+      };
+    }, [barcode])
+  );
 
   const evaluation = useMemo(() => {
     if (result?.status !== 'found') return null;
     return evaluateProductForFamily(result.product, profiles, language);
   }, [result, profiles, language]);
 
-  // Vibrazione tattile differenziata in base al verdetto (utilissima per accessibilità)
+  // Vibrazione tattile differenziata in base al verdetto
   useEffect(() => {
     if (!evaluation || evaluation.profiles.length === 0) return;
     if (evaluation.overallVerdict === 'danger') {
@@ -77,6 +95,27 @@ export default function ProductScreen() {
       );
     }
   }, [evaluation]);
+
+  const openOcrForProduct = (options?: {
+    targetBarcode?: string;
+    productName?: string;
+    initialIngredients?: string;
+  }) => {
+    Haptics.selectionAsync().catch(() => {});
+    router.push({
+      pathname: '/label-ocr',
+      params: {
+        ...(options?.targetBarcode ? { barcode: options.targetBarcode } : {}),
+        ...(options?.productName ? { productName: options.productName } : {}),
+        ...(options?.initialIngredients
+          ? { initialIngredients: options.initialIngredients }
+          : {}),
+      },
+    });
+  };
+
+  const canRefreshFromOff =
+    result?.status === 'found' && !isLocalOcrId(result.product.barcode);
 
   return (
     <SafeAreaView
@@ -102,7 +141,7 @@ export default function ProductScreen() {
             </Text>
           </Pressable>
 
-          {result?.status === 'found' ? (
+          {canRefreshFromOff ? (
             <Pressable
               onPress={() => {
                 Haptics.selectionAsync().catch(() => {});
@@ -153,8 +192,78 @@ export default function ProductScreen() {
                   ? t('ingredientsOriginalLabelEn')
                   : t('ingredientsOriginalLabelOther');
 
+            const isOcrSource = product.source === 'ocr_manual';
+            const isCacheSource = product.source === 'cache';
+            const sourcePillBg = isCacheSource
+              ? colors.safeSoft
+              : colors.primarySoft;
+            const sourcePillColor = isCacheSource
+              ? colors.safe
+              : colors.primary;
+            const sourcePillTextColor = isCacheSource
+              ? colors.safeText
+              : colors.primary;
+            const sourcePillIcon: React.ComponentProps<typeof Ionicons>['name'] =
+              isOcrSource
+                ? 'document-text-outline'
+                : isCacheSource
+                  ? 'cloud-offline-outline'
+                  : 'globe-outline';
+            const sourcePillLabel = isOcrSource
+              ? t('productSourceOcr')
+              : isCacheSource
+                ? t('productSourceCache')
+                : t('productSourceOnline');
+
+            const shouldShowAlternatives =
+              evaluation !== null &&
+              evaluation.profiles.length > 0 &&
+              evaluation.overallVerdict !== 'safe';
+
+            const showOffTagsCard =
+              !isOcrSource ||
+              product.allergensTags.length > 0 ||
+              product.tracesTags.length > 0;
+
             return (
               <>
+                {/* Banner evidente in cima per prodotti verificati via OCR */}
+                {isOcrSource ? (
+                  <View
+                    style={[
+                      styles.ocrTopBanner,
+                      {
+                        backgroundColor: colors.primarySoft,
+                        borderColor: colors.primary,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name="checkmark-done-circle"
+                      size={22}
+                      color={colors.primary}
+                    />
+                    <View style={styles.ocrTopBannerTextWrap}>
+                      <Text
+                        style={[
+                          styles.ocrTopBannerTitle,
+                          { color: colors.primary },
+                        ]}
+                      >
+                        {t('productOcrBannerTitle')}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.ocrTopBannerSubtitle,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        {t('productOcrBannerSubtitle')}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
+
                 {/* 1. Verdetto Famiglia subito in alto */}
                 {evaluation ? (
                   <FamilyVerdictSection
@@ -163,47 +272,27 @@ export default function ProductScreen() {
                   />
                 ) : null}
 
-                {/* 2. Scheda Prodotto */}
+                {/* 2. Scheda Prodotto con foto e dettagli */}
                 <BentoCard style={styles.heroCard}>
                   <View style={styles.sourceRow}>
                     <View
                       style={[
                         styles.sourcePill,
-                        {
-                          backgroundColor:
-                            product.source === 'cache'
-                              ? colors.safeSoft
-                              : colors.primarySoft,
-                        },
+                        { backgroundColor: sourcePillBg },
                       ]}
                     >
                       <Ionicons
-                        name={
-                          product.source === 'cache'
-                            ? 'cloud-offline-outline'
-                            : 'globe-outline'
-                        }
+                        name={sourcePillIcon}
                         size={14}
-                        color={
-                          product.source === 'cache'
-                            ? colors.safe
-                            : colors.primary
-                        }
+                        color={sourcePillColor}
                       />
                       <Text
                         style={[
                           styles.sourcePillText,
-                          {
-                            color:
-                              product.source === 'cache'
-                                ? colors.safeText
-                                : colors.primary,
-                          },
+                          { color: sourcePillTextColor },
                         ]}
                       >
-                        {product.source === 'cache'
-                          ? t('productSourceCache')
-                          : t('productSourceOnline')}
+                        {sourcePillLabel}
                       </Text>
                     </View>
                   </View>
@@ -212,7 +301,7 @@ export default function ProductScreen() {
                     {product.imageUrl ? (
                       <Image
                         source={{ uri: product.imageUrl }}
-                        contentFit="contain"
+                        contentFit={isOcrSource ? 'cover' : 'contain'}
                         style={[
                           styles.productImage,
                           {
@@ -232,7 +321,11 @@ export default function ProductScreen() {
                         ]}
                       >
                         <Ionicons
-                          name="cube-outline"
+                          name={
+                            isOcrSource
+                              ? 'document-text-outline'
+                              : 'cube-outline'
+                          }
                           size={30}
                           color={colors.textMuted}
                         />
@@ -256,14 +349,16 @@ export default function ProductScreen() {
                           {product.quantity ? ` · ${product.quantity}` : ''}
                         </Text>
                       ) : null}
-                      <Text
-                        style={[
-                          styles.barcodeLabel,
-                          { color: colors.textMuted },
-                        ]}
-                      >
-                        {t('productBarcodeLabel')}: {product.barcode}
-                      </Text>
+                      {!isLocalOcrId(product.barcode) ? (
+                        <Text
+                          style={[
+                            styles.barcodeLabel,
+                            { color: colors.textMuted },
+                          ]}
+                        >
+                          {t('productBarcodeLabel')}: {product.barcode}
+                        </Text>
+                      ) : null}
                     </View>
                   </View>
 
@@ -294,7 +389,21 @@ export default function ProductScreen() {
                   ) : null}
                 </BentoCard>
 
-                {/* 3. Lista Ingredienti */}
+                {/* 3. Alternative sicure (sotto la foto del prodotto, quando è Rosso o Giallo) */}
+                {shouldShowAlternatives ? (
+                  <SafeAlternativesSection
+                    product={product}
+                    profiles={profiles}
+                    onSelectAlternative={(altBarcode) =>
+                      router.push({
+                        pathname: '/product',
+                        params: { barcode: altBarcode },
+                      })
+                    }
+                  />
+                ) : null}
+
+                {/* 4. Lista Ingredienti + accesso OCR */}
                 <BentoCard style={styles.sectionCard}>
                   <View style={styles.ingredientsHeaderRow}>
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -323,14 +432,47 @@ export default function ProductScreen() {
                   </View>
 
                   {product.hasIngredientsData && ingredientsText ? (
-                    <Text
-                      style={[
-                        styles.ingredientsText,
-                        { color: colors.textSecondary },
-                      ]}
-                    >
-                      {ingredientsText}
-                    </Text>
+                    <>
+                      <Text
+                        style={[
+                          styles.ingredientsText,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        {ingredientsText}
+                      </Text>
+                      <Pressable
+                        onPress={() =>
+                          openOcrForProduct({
+                            targetBarcode: product.barcode,
+                            productName: product.name,
+                            initialIngredients: ingredientsText,
+                          })
+                        }
+                        accessibilityRole="button"
+                        style={[
+                          styles.inlineOcrBtn,
+                          {
+                            backgroundColor: colors.background,
+                            borderColor: colors.border,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="camera-outline"
+                          size={17}
+                          color={colors.primary}
+                        />
+                        <Text
+                          style={[
+                            styles.inlineOcrBtnText,
+                            { color: colors.primary },
+                          ]}
+                        >
+                          {t('productOcrEditButton')}
+                        </Text>
+                      </Pressable>
+                    </>
                   ) : (
                     <View style={styles.missingIngredientsWrap}>
                       <VerdictBadge
@@ -345,89 +487,107 @@ export default function ProductScreen() {
                       >
                         {t('productIngredientsMissingBody')}
                       </Text>
+                      <TactileButton
+                        title={t('productOcrActionButton')}
+                        subtitle={t('productOcrActionSubtitle')}
+                        icon="camera-outline"
+                        onPress={() =>
+                          openOcrForProduct({
+                            targetBarcode: product.barcode,
+                            productName: product.name,
+                          })
+                        }
+                      />
                     </View>
                   )}
                 </BentoCard>
 
-                {/* 4. Tag Allergeni & Tracce tradotti nella lingua dell'app */}
-                <BentoCard style={styles.sectionCard}>
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                    {t('productAllergensTagsTitle')}
-                  </Text>
-                  {product.allergensTags.length > 0 ? (
-                    <View style={styles.tagsWrap}>
-                      {product.allergensTags.map((tag) => (
-                        <View
-                          key={tag}
-                          style={[
-                            styles.tag,
-                            { backgroundColor: colors.dangerSoft },
-                          ]}
-                        >
-                          <Text
+                {/* 5. Tag Allergeni & Tracce tradotti nella lingua dell'app */}
+                {showOffTagsCard ? (
+                  <BentoCard style={styles.sectionCard}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                      {t('productAllergensTagsTitle')}
+                    </Text>
+                    {product.allergensTags.length > 0 ? (
+                      <View style={styles.tagsWrap}>
+                        {product.allergensTags.map((tag) => (
+                          <View
+                            key={tag}
                             style={[
-                              styles.tagText,
-                              { color: colors.dangerText },
+                              styles.tag,
+                              { backgroundColor: colors.dangerSoft },
                             ]}
                           >
-                            {translateOffTag(tag, language)}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  ) : (
-                    <Text
-                      style={[styles.mutedText, { color: colors.textMuted }]}
-                    >
-                      {t('productNoneDeclared')}
-                    </Text>
-                  )}
+                            <Text
+                              style={[
+                                styles.tagText,
+                                { color: colors.dangerText },
+                              ]}
+                            >
+                              {translateOffTag(tag, language)}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    ) : (
+                      <Text
+                        style={[styles.mutedText, { color: colors.textMuted }]}
+                      >
+                        {t('productNoneDeclared')}
+                      </Text>
+                    )}
 
-                  <Text
-                    style={[
-                      styles.sectionTitle,
-                      styles.spacedTitle,
-                      { color: colors.text },
-                    ]}
-                  >
-                    {t('productTracesTagsTitle')}
-                  </Text>
-                  {product.tracesTags.length > 0 ? (
-                    <View style={styles.tagsWrap}>
-                      {product.tracesTags.map((tag) => (
-                        <View
-                          key={tag}
-                          style={[
-                            styles.tag,
-                            { backgroundColor: colors.warningSoft },
-                          ]}
-                        >
-                          <Text
+                    <Text
+                      style={[
+                        styles.sectionTitle,
+                        styles.spacedTitle,
+                        { color: colors.text },
+                      ]}
+                    >
+                      {t('productTracesTagsTitle')}
+                    </Text>
+                    {product.tracesTags.length > 0 ? (
+                      <View style={styles.tagsWrap}>
+                        {product.tracesTags.map((tag) => (
+                          <View
+                            key={tag}
                             style={[
-                              styles.tagText,
-                              { color: colors.warningText },
+                              styles.tag,
+                              { backgroundColor: colors.warningSoft },
                             ]}
                           >
-                            {translateOffTag(tag, language)}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  ) : (
-                    <Text
-                      style={[styles.mutedText, { color: colors.textMuted }]}
-                    >
-                      {t('productNoneDeclared')}
-                    </Text>
-                  )}
-                </BentoCard>
+                            <Text
+                              style={[
+                                styles.tagText,
+                                { color: colors.warningText },
+                              ]}
+                            >
+                              {translateOffTag(tag, language)}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    ) : (
+                      <Text
+                        style={[styles.mutedText, { color: colors.textMuted }]}
+                      >
+                        {t('productNoneDeclared')}
+                      </Text>
+                    )}
+                  </BentoCard>
+                ) : null}
 
                 {/* Attribuzione Open Food Facts ODbL */}
-                <Text
-                  style={[styles.attributionText, { color: colors.textMuted }]}
-                >
-                  {t('productOffAttribution')}
-                </Text>
+                {!isOcrSource ? (
+                  <Text
+                    style={[
+                      styles.attributionText,
+                      { color: colors.textMuted },
+                    ]}
+                  >
+                    {t('productOffAttribution')}
+                  </Text>
+                ) : null}
               </>
             );
           })()
@@ -440,6 +600,14 @@ export default function ProductScreen() {
             <Text style={[styles.stateBody, { color: colors.textSecondary }]}>
               {t('productNotFoundBody')}
             </Text>
+            <TactileButton
+              title={t('productOcrActionButton')}
+              subtitle={t('productOcrActionSubtitle')}
+              icon="camera-outline"
+              onPress={() =>
+                openOcrForProduct({ targetBarcode: result.barcode })
+              }
+            />
           </BentoCard>
         ) : (
           <BentoCard style={styles.stateCard}>
@@ -455,6 +623,30 @@ export default function ProductScreen() {
               icon="refresh-outline"
               onPress={() => loadProduct(true)}
             />
+            <Pressable
+              onPress={() =>
+                openOcrForProduct({ targetBarcode: barcode || undefined })
+              }
+              accessibilityRole="button"
+              style={[
+                styles.inlineOcrBtn,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name="create-outline"
+                size={18}
+                color={colors.primary}
+              />
+              <Text
+                style={[styles.inlineOcrBtnText, { color: colors.primary }]}
+              >
+                {t('ocrTypeManuallyButton')}
+              </Text>
+            </Pressable>
           </BentoCard>
         )}
       </ScrollView>
@@ -514,6 +706,26 @@ const styles = StyleSheet.create({
   refreshText: {
     fontSize: 13,
     fontWeight: '700',
+  },
+  ocrTopBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+  },
+  ocrTopBannerTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  ocrTopBannerTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  ocrTopBannerSubtitle: {
+    fontSize: 12,
+    lineHeight: 17,
   },
   stateCard: {
     gap: spacing.md,
@@ -629,7 +841,22 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   missingIngredientsWrap: {
-    gap: spacing.sm,
+    gap: spacing.md,
+  },
+  inlineOcrBtn: {
+    marginTop: spacing.xs,
+    minHeight: 44,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+  },
+  inlineOcrBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   tagsWrap: {
     flexDirection: 'row',

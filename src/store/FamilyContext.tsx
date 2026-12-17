@@ -27,6 +27,7 @@ import {
     id?: string;
     name: string;
     avatarColor: string;
+    avatarUri?: string | null;
     allergens: ProfileAllergen[];
   }
   
@@ -90,6 +91,10 @@ import {
           id: existing?.id ?? createLocalId('prof'),
           name: input.name.trim(),
           avatarColor: input.avatarColor,
+          avatarUri:
+            input.avatarUri !== undefined
+              ? input.avatarUri
+              : (existing?.avatarUri ?? null),
           allergens: input.allergens,
           createdAt: existing?.createdAt ?? now,
           updatedAt: now,
