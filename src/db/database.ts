@@ -3,12 +3,16 @@ import * as SQLite from 'expo-sqlite';
 import { GDPR_POLICY_VERSION } from '@/data/allergensCatalog';
 import { type Product, type ProductDataSource } from '@/types/product';
 import {
-    type AllergenSeverity,
-    type CatalogAllergenId,
-    type FamilyProfile,
-    type GdprConsent,
-    type ProfileAllergen,
+  type AllergenSeverity,
+  type CatalogAllergenId,
+  type FamilyProfile,
+  type GdprConsent,
+  type ProfileAllergen,
 } from '@/types/profile';
+import {
+  type ScanHistoryEntry,
+  type ShoppingItem,
+} from '@/types/shopping';
 
 const DB_NAME = 'oktoeat.db';
 
@@ -52,6 +56,27 @@ interface TableColumnRow {
   name: string;
 }
 
+interface HistoryRow {
+  barcode: string;
+  scanned_at: string;
+}
+
+interface FavoriteRow {
+  barcode: string;
+}
+
+interface ShoppingItemRow {
+  id: string;
+  name: string;
+  barcode: string | null;
+  checked: number;
+  updated_at: string;
+}
+
+interface SyncSettingRow {
+  family_code: string | null;
+}
+
 async function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
     dbPromise = (async () => {
@@ -89,6 +114,29 @@ async function getDb(): Promise<SQLite.SQLiteDatabase> {
           barcode TEXT PRIMARY KEY NOT NULL,
           payload_json TEXT NOT NULL,
           fetched_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS scan_history (
+          barcode TEXT PRIMARY KEY NOT NULL,
+          scanned_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS favorite_products (
+          barcode TEXT PRIMARY KEY NOT NULL,
+          created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS shopping_items (
+          id TEXT PRIMARY KEY NOT NULL,
+          name TEXT NOT NULL,
+          barcode TEXT,
+          checked INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS sync_settings (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          family_code TEXT
         );
       `);
 
@@ -302,7 +350,15 @@ export async function saveCachedProduct(product: Product): Promise<void> {
 
 export async function deleteCachedProduct(barcode: string): Promise<void> {
   const db = await getDb();
-  await db.runAsync('DELETE FROM cached_products WHERE barcode = ?', [barcode]);
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM cached_products WHERE barcode = ?', [
+      barcode,
+    ]);
+    await db.runAsync('DELETE FROM scan_history WHERE barcode = ?', [barcode]);
+    await db.runAsync('DELETE FROM favorite_products WHERE barcode = ?', [
+      barcode,
+    ]);
+  });
 }
 
 export async function getCachedProductsCount(): Promise<number> {
@@ -313,6 +369,169 @@ export async function getCachedProductsCount(): Promise<number> {
   return row?.total ?? 0;
 }
 
+// --- Cronologia scansioni ---
+
+export async function recordScanHistory(barcode: string): Promise<void> {
+  const db = await getDb();
+  const now = new Date().toISOString();
+  await db.runAsync(
+    `INSERT INTO scan_history (barcode, scanned_at)
+     VALUES (?, ?)
+     ON CONFLICT(barcode) DO UPDATE SET
+       scanned_at = excluded.scanned_at`,
+    [barcode, now]
+  );
+}
+
+export async function getScanHistory(
+  limit: number = 50
+): Promise<ScanHistoryEntry[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<HistoryRow>(
+    'SELECT barcode, scanned_at FROM scan_history ORDER BY scanned_at DESC LIMIT ?',
+    [limit]
+  );
+  return rows.map((row) => ({
+    barcode: row.barcode,
+    scannedAt: row.scanned_at,
+  }));
+}
+
+// --- Preferiti ---
+
+export async function isProductFavorite(barcode: string): Promise<boolean> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<FavoriteRow>(
+    'SELECT barcode FROM favorite_products WHERE barcode = ?',
+    [barcode]
+  );
+  return Boolean(row);
+}
+
+export async function getFavoriteBarcodes(): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<FavoriteRow>(
+    'SELECT barcode FROM favorite_products ORDER BY created_at DESC'
+  );
+  return rows.map((row) => row.barcode);
+}
+
+export async function toggleProductFavorite(barcode: string): Promise<boolean> {
+  const db = await getDb();
+  const existing = await db.getFirstAsync<FavoriteRow>(
+    'SELECT barcode FROM favorite_products WHERE barcode = ?',
+    [barcode]
+  );
+
+  if (existing) {
+    await db.runAsync('DELETE FROM favorite_products WHERE barcode = ?', [
+      barcode,
+    ]);
+    return false;
+  }
+
+  await db.runAsync(
+    'INSERT INTO favorite_products (barcode, created_at) VALUES (?, ?)',
+    [barcode, new Date().toISOString()]
+  );
+  return true;
+}
+
+// --- Lista della spesa ---
+
+export async function getShoppingItems(): Promise<ShoppingItem[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<ShoppingItemRow>(
+    'SELECT id, name, barcode, checked, updated_at FROM shopping_items ORDER BY checked ASC, updated_at DESC'
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    barcode: row.barcode,
+    checked: row.checked === 1,
+    updatedAt: row.updated_at,
+  }));
+}
+
+export async function upsertShoppingItem(item: ShoppingItem): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO shopping_items (id, name, barcode, checked, updated_at)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       name = excluded.name,
+       barcode = excluded.barcode,
+       checked = excluded.checked,
+       updated_at = excluded.updated_at`,
+    [
+      item.id,
+      item.name,
+      item.barcode,
+      item.checked ? 1 : 0,
+      item.updatedAt,
+    ]
+  );
+}
+
+export async function upsertShoppingItemsBatch(
+  items: ShoppingItem[]
+): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    for (const item of items) {
+      await db.runAsync(
+        `INSERT INTO shopping_items (id, name, barcode, checked, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           name = excluded.name,
+           barcode = excluded.barcode,
+           checked = excluded.checked,
+           updated_at = excluded.updated_at`,
+        [
+          item.id,
+          item.name,
+          item.barcode,
+          item.checked ? 1 : 0,
+          item.updatedAt,
+        ]
+      );
+    }
+  });
+}
+
+export async function deleteShoppingItem(id: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM shopping_items WHERE id = ?', [id]);
+}
+
+export async function clearCheckedShoppingItems(): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM shopping_items WHERE checked = 1');
+}
+
+// --- Impostazioni sincronizzazione famiglia (solo lista spesa) ---
+
+export async function getSyncFamilyCode(): Promise<string | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<SyncSettingRow>(
+    'SELECT family_code FROM sync_settings WHERE id = 1'
+  );
+  return row?.family_code ?? null;
+}
+
+export async function saveSyncFamilyCode(
+  familyCode: string | null
+): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO sync_settings (id, family_code)
+     VALUES (1, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       family_code = excluded.family_code`,
+    [familyCode]
+  );
+}
+
 export async function deleteAllUserData(): Promise<void> {
   const db = await getDb();
   await db.withTransactionAsync(async () => {
@@ -320,5 +539,9 @@ export async function deleteAllUserData(): Promise<void> {
     await db.runAsync('DELETE FROM family_profiles');
     await db.runAsync('DELETE FROM gdpr_consent');
     await db.runAsync('DELETE FROM cached_products');
+    await db.runAsync('DELETE FROM scan_history');
+    await db.runAsync('DELETE FROM favorite_products');
+    await db.runAsync('DELETE FROM shopping_items');
+    await db.runAsync('DELETE FROM sync_settings');
   });
 }

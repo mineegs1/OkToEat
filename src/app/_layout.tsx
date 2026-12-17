@@ -1,33 +1,35 @@
-import { Stack, usePathname, useRouter } from 'expo-router';
+import 'react-native-url-polyfill/auto';
+
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import { FamilyProvider, useFamily } from '@/store/FamilyContext';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 
-function RootNavigator() {
-  const router = useRouter();
-  const pathname = usePathname();
+function AppNavigator() {
   const { colors, isDark } = useTheme();
   const { isLoading, gdprConsent } = useFamily();
+  const segments = useSegments();
+  const router = useRouter();
 
   useEffect(() => {
     if (isLoading) return;
-    if (!gdprConsent.accepted && pathname !== '/onboarding') {
+    const inOnboarding = segments[0] === 'onboarding';
+
+    if (!gdprConsent.accepted && !inOnboarding) {
       router.replace('/onboarding');
+    } else if (gdprConsent.accepted && inOnboarding) {
+      router.replace('/');
     }
-  }, [isLoading, gdprConsent.accepted, pathname, router]);
+  }, [isLoading, gdprConsent.accepted, segments, router]);
 
   if (isLoading) {
     return (
       <View
-        style={[
-          styles.loadingContainer,
-          { backgroundColor: colors.background },
-        ]}
+        style={[styles.loadingWrap, { backgroundColor: colors.background }]}
       >
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <ActivityIndicator size="large" color={colors.primary} />
@@ -50,20 +52,18 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <LanguageProvider>
-          <FamilyProvider>
-            <RootNavigator />
-          </FamilyProvider>
-        </LanguageProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <FamilyProvider>
+          <AppNavigator />
+        </FamilyProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  loadingContainer: {
+  loadingWrap: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',

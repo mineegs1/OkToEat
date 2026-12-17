@@ -277,6 +277,47 @@ const it = {
   ocrProductPhotoSheetTitle: 'Foto del prodotto',
   ocrProductPhotoSheetBody:
     'Fotografa la confezione o scegli un’immagine dalla galleria.',
+
+  // Fase 7 — Cronologia, Preferiti, Lista Spesa & Supabase
+  productFavoriteAdd: 'Salva nei preferiti',
+  productFavoriteSaved: 'Nei preferiti',
+  productAddToShopping: 'Aggiungi alla spesa',
+  productAddedToShopping: 'Nella lista spesa',
+  catalogFilterFavorites: 'Preferiti',
+  catalogFilterHistory: 'Recenti',
+  catalogEmptyFavorites:
+    'Nessun prodotto preferito ancora. Tocca il cuore nella scheda di un prodotto sicuro per salvarlo qui.',
+  catalogEmptyHistory:
+    'Nessuna scansione recente ancora. Scansiona un prodotto per iniziare la cronologia.',
+  homeShoppingTitle: 'Lista della spesa',
+  homeShoppingEmpty: 'Lista vuota · Tocca per aggiungere',
+  homeShoppingSingle: '1 articolo da prendere',
+  homeShoppingPlural: 'articoli da prendere',
+  homeShoppingAllDone: 'Tutto preso!',
+  shoppingTitle: 'Lista della spesa',
+  shoppingSubtitle:
+    'Funziona anche offline. I profili e le allergie restano sempre solo sul tuo telefono.',
+  shoppingAddPlaceholder: 'Es. Latte d’avena, mele, pasta di riso...',
+  shoppingEmpty:
+    'La tua lista della spesa è vuota. Aggiungi un articolo qui sopra oppure direttamente dalla scheda di un prodotto.',
+  shoppingClearChecked: 'Rimuovi presi',
+  shoppingToBuySection: 'Da prendere',
+  shoppingCheckedSection: 'Nel carrello',
+  shoppingSyncTitle: 'Condivisione famiglia (Supabase)',
+  shoppingSyncSubtitle:
+    'Sincronizza solo la lista della spesa tra più telefoni usando lo stesso codice famiglia.',
+  shoppingSyncCodeLabel: 'Codice famiglia',
+  shoppingSyncCodePlaceholder: 'Es. OKTO-4829',
+  shoppingSyncGenerate: 'Genera codice',
+  shoppingSyncSaveAndSync: 'Sincronizza ora',
+  shoppingSyncInvalidCode:
+    'Inserisci un codice valido nel formato OKTO-XXXX (es. OKTO-4829).',
+  shoppingSyncStatusSynced: 'Lista sincronizzata con il cloud.',
+  shoppingSyncStatusUnconfigured:
+    'Modalità solo locale attiva (configura Supabase in .env per sincronizzare tra più telefoni).',
+  shoppingSyncStatusError:
+    'Sincronizzazione non riuscita. La lista resta salvata offline sul telefono.',
+  shoppingSyncDisconnect: 'Scollega',
 } as const;
 
 export type TranslationKey = keyof typeof it;
@@ -555,6 +596,47 @@ const en: Record<TranslationKey, string> = {
   ocrProductPhotoSheetTitle: 'Product photo',
   ocrProductPhotoSheetBody:
     'Photograph the package or choose an image from your library.',
+
+  // Phase 7 — History, Favorites, Shopping List & Supabase
+  productFavoriteAdd: 'Add to favorites',
+  productFavoriteSaved: 'Favorited',
+  productAddToShopping: 'Add to shopping list',
+  productAddedToShopping: 'In shopping list',
+  catalogFilterFavorites: 'Favorites',
+  catalogFilterHistory: 'Recent',
+  catalogEmptyFavorites:
+    'No favorite products yet. Tap the heart on any safe product screen to save it here.',
+  catalogEmptyHistory:
+    'No recent scans yet. Scan a product to start your history.',
+  homeShoppingTitle: 'Shopping list',
+  homeShoppingEmpty: 'List empty · Tap to add',
+  homeShoppingSingle: '1 item to buy',
+  homeShoppingPlural: 'items to buy',
+  homeShoppingAllDone: 'All done!',
+  shoppingTitle: 'Shopping list',
+  shoppingSubtitle:
+    'Works offline too. Profiles and allergy data always stay only on your phone.',
+  shoppingAddPlaceholder: 'E.g. Oat milk, apples, rice pasta...',
+  shoppingEmpty:
+    'Your shopping list is empty. Add an item above or directly from any product screen.',
+  shoppingClearChecked: 'Clear checked',
+  shoppingToBuySection: 'To buy',
+  shoppingCheckedSection: 'In cart',
+  shoppingSyncTitle: 'Family sharing (Supabase)',
+  shoppingSyncSubtitle:
+    'Sync only your shopping list across phones using the same family code.',
+  shoppingSyncCodeLabel: 'Family code',
+  shoppingSyncCodePlaceholder: 'E.g. OKTO-4829',
+  shoppingSyncGenerate: 'Generate code',
+  shoppingSyncSaveAndSync: 'Sync now',
+  shoppingSyncInvalidCode:
+    'Enter a valid code in the format OKTO-XXXX (e.g. OKTO-4829).',
+  shoppingSyncStatusSynced: 'List synced with cloud.',
+  shoppingSyncStatusUnconfigured:
+    'Local-only mode active (configure Supabase in .env to sync across phones).',
+  shoppingSyncStatusError:
+    'Sync failed. Your list remains saved offline on this device.',
+  shoppingSyncDisconnect: 'Disconnect',
 };
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {

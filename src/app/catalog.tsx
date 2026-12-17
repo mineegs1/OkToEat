@@ -4,22 +4,27 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
 import { TactileButton } from '@/components/TactileButton';
-import { deleteCachedProduct, getAllCachedProducts } from '@/db/database';
 import {
-    evaluateProductForFamily,
-    type SafetyVerdict,
+  deleteCachedProduct,
+  getAllCachedProducts,
+  getFavoriteBarcodes,
+  getScanHistory,
+} from '@/db/database';
+import {
+  evaluateProductForFamily,
+  type SafetyVerdict,
 } from '@/engine/allergenEngine';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { isLocalOcrId } from '@/services/openFoodFacts';
@@ -27,8 +32,9 @@ import { useFamily } from '@/store/FamilyContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
 import { type Product } from '@/types/product';
+import { type ScanHistoryEntry } from '@/types/shopping';
 
-type CatalogFilter = 'all' | 'ocr' | 'off';
+type CatalogFilter = 'all' | 'favorites' | 'history' | 'ocr' | 'off';
 
 export default function PersonalCatalogScreen() {
   const router = useRouter();
@@ -37,20 +43,36 @@ export default function PersonalCatalogScreen() {
   const { profiles } = useFamily();
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [favoriteBarcodes, setFavoriteBarcodes] = useState<string[]>([]);
+  const [historyEntries, setHistoryEntries] = useState<ScanHistoryEntry[]>([]);
   const [filter, setFilter] = useState<CatalogFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const loadCatalog = useCallback(async () => {
-    const items = await getAllCachedProducts();
+    const [items, favs, history] = await Promise.all([
+      getAllCachedProducts(),
+      getFavoriteBarcodes(),
+      getScanHistory(100),
+    ]);
     setProducts(items);
+    setFavoriteBarcodes(favs);
+    setHistoryEntries(history);
   }, []);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      getAllCachedProducts()
-        .then((items) => {
-          if (active) setProducts(items);
+      Promise.all([
+        getAllCachedProducts(),
+        getFavoriteBarcodes(),
+        getScanHistory(100),
+      ])
+        .then(([items, favs, history]) => {
+          if (active) {
+            setProducts(items);
+            setFavoriteBarcodes(favs);
+            setHistoryEntries(history);
+          }
         })
         .catch(() => {});
       return () => {
@@ -59,6 +81,19 @@ export default function PersonalCatalogScreen() {
     }, [])
   );
 
+  const favoriteSet = useMemo(
+    () => new Set(favoriteBarcodes),
+    [favoriteBarcodes]
+  );
+
+  const historyOrderMap = useMemo(() => {
+    const map = new Map<string, number>();
+    historyEntries.forEach((entry, index) => {
+      map.set(entry.barcode, index);
+    });
+    return map;
+  }, [historyEntries]);
+
   const ocrCount = useMemo(
     () => products.filter((p) => p.source === 'ocr_manual').length,
     [products]
@@ -66,10 +101,23 @@ export default function PersonalCatalogScreen() {
 
   const offCount = products.length - ocrCount;
 
+  const favCount = useMemo(
+    () => products.filter((p) => favoriteSet.has(p.barcode)).length,
+    [products, favoriteSet]
+  );
+
+  const historyCount = useMemo(
+    () => products.filter((p) => historyOrderMap.has(p.barcode)).length,
+    [products, historyOrderMap]
+  );
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
-    return products.filter((item) => {
+    const list = products.filter((item) => {
+      if (filter === 'favorites' && !favoriteSet.has(item.barcode)) return false;
+      if (filter === 'history' && !historyOrderMap.has(item.barcode))
+        return false;
       if (filter === 'ocr' && item.source !== 'ocr_manual') return false;
       if (filter === 'off' && item.source === 'ocr_manual') return false;
 
@@ -79,7 +127,17 @@ export default function PersonalCatalogScreen() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [products, filter, searchQuery]);
+
+    if (filter === 'history') {
+      return [...list].sort(
+        (a, b) =>
+          (historyOrderMap.get(a.barcode) ?? 999) -
+          (historyOrderMap.get(b.barcode) ?? 999)
+      );
+    }
+
+    return list;
+  }, [products, filter, searchQuery, favoriteSet, historyOrderMap]);
 
   const handleDelete = (item: Product) => {
     Haptics.selectionAsync().catch(() => {});
@@ -130,15 +188,29 @@ export default function PersonalCatalogScreen() {
   const filterOptions: { value: CatalogFilter; label: string; count: number }[] =
     [
       { value: 'all', label: t('catalogFilterAll'), count: products.length },
+      {
+        value: 'favorites',
+        label: t('catalogFilterFavorites'),
+        count: favCount,
+      },
+      {
+        value: 'history',
+        label: t('catalogFilterHistory'),
+        count: historyCount,
+      },
       { value: 'ocr', label: t('catalogFilterOcr'), count: ocrCount },
       { value: 'off', label: t('catalogFilterOff'), count: offCount },
     ];
 
   const emptyMessage = searchQuery.trim()
     ? t('catalogEmptySearch')
-    : filter === 'ocr'
-      ? t('catalogEmptyOcr')
-      : t('catalogEmptyAll');
+    : filter === 'favorites'
+      ? t('catalogEmptyFavorites')
+      : filter === 'history'
+        ? t('catalogEmptyHistory')
+        : filter === 'ocr'
+          ? t('catalogEmptyOcr')
+          : t('catalogEmptyAll');
 
   return (
     <SafeAreaView
@@ -207,15 +279,11 @@ export default function PersonalCatalogScreen() {
           ) : null}
         </View>
 
-        {/* Filtri: Tutti / Etichette OCR / Open Food Facts */}
-        <View
-          style={[
-            styles.filterRow,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-            },
-          ]}
+        {/* Filtri scorrevoli: Tutti / Preferiti / Recenti / OCR / Open Food Facts */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterScroll}
         >
           {filterOptions.map((opt) => {
             const selected = filter === opt.value;
@@ -229,26 +297,30 @@ export default function PersonalCatalogScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 style={[
-                  styles.filterBtn,
-                  selected && { backgroundColor: colors.primarySoft },
+                  styles.filterPill,
+                  {
+                    backgroundColor: selected
+                      ? colors.primarySoft
+                      : colors.surface,
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
                 ]}
               >
                 <Text
                   style={[
-                    styles.filterBtnText,
+                    styles.filterPillText,
                     {
                       color: selected ? colors.primary : colors.textSecondary,
                       fontWeight: selected ? '700' : '500',
                     },
                   ]}
-                  numberOfLines={1}
                 >
                   {opt.label} ({opt.count})
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         {/* Lista prodotti */}
         {filteredProducts.length === 0 ? (
@@ -261,6 +333,7 @@ export default function PersonalCatalogScreen() {
           <View style={styles.list}>
             {filteredProducts.map((item) => {
               const isOcr = item.source === 'ocr_manual';
+              const isFav = favoriteSet.has(item.barcode);
               const evalResult =
                 profiles.length > 0
                   ? evaluateProductForFamily(item, profiles, language)
@@ -284,7 +357,7 @@ export default function PersonalCatalogScreen() {
                     {item.imageUrl ? (
                       <Image
                         source={{ uri: item.imageUrl }}
-                        contentFit="contain"
+                        contentFit={isOcr ? 'cover' : 'contain'}
                         style={[
                           styles.thumb,
                           {
@@ -316,12 +389,21 @@ export default function PersonalCatalogScreen() {
                     )}
 
                     <View style={styles.cardInfo}>
-                      <Text
-                        style={[styles.productName, { color: colors.text }]}
-                        numberOfLines={2}
-                      >
-                        {item.name}
-                      </Text>
+                      <View style={styles.nameRow}>
+                        <Text
+                          style={[styles.productName, { color: colors.text }]}
+                          numberOfLines={2}
+                        >
+                          {item.name}
+                        </Text>
+                        {isFav ? (
+                          <Ionicons
+                            name="heart"
+                            size={15}
+                            color={colors.danger}
+                          />
+                        ) : null}
+                      </View>
 
                       {item.brand ? (
                         <Text
@@ -494,23 +576,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     paddingVertical: 8,
   },
-  filterRow: {
-    flexDirection: 'row',
-    padding: 4,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    gap: 4,
+  filterScroll: {
+    gap: spacing.sm,
+    paddingVertical: 2,
   },
-  filterBtn: {
-    flex: 1,
+  filterPill: {
     minHeight: 38,
-    borderRadius: radius.sm,
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
   },
-  filterBtnText: {
-    fontSize: 12,
+  filterPillText: {
+    fontSize: 13,
   },
   emptyText: {
     fontSize: 14,
@@ -545,7 +624,13 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   productName: {
+    flex: 1,
     fontSize: 15,
     fontWeight: '700',
   },

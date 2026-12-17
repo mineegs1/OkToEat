@@ -4,12 +4,12 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-    ActivityIndicator,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,15 +18,22 @@ import { FamilyVerdictSection } from '@/components/FamilyVerdictSection';
 import { SafeAlternativesSection } from '@/components/SafeAlternativesSection';
 import { TactileButton } from '@/components/TactileButton';
 import { VerdictBadge } from '@/components/VerdictBadge';
+import {
+  getShoppingItems,
+  isProductFavorite,
+  recordScanHistory,
+  toggleProductFavorite,
+  upsertShoppingItem,
+} from '@/db/database';
 import { translateOffTag } from '@/engine/allergenDictionary';
 import { evaluateProductForFamily } from '@/engine/allergenEngine';
 import { useLanguage } from '@/i18n/LanguageContext';
 import {
-    getPreferredIngredientsInfo,
-    isLocalOcrId,
-    lookupProductByBarcode,
+  getPreferredIngredientsInfo,
+  isLocalOcrId,
+  lookupProductByBarcode,
 } from '@/services/openFoodFacts';
-import { useFamily } from '@/store/FamilyContext';
+import { createLocalId, useFamily } from '@/store/FamilyContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
 import { type ProductLookupResult } from '@/types/product';
@@ -42,15 +49,34 @@ export default function ProductScreen() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [result, setResult] = useState<ProductLookupResult | null>(null);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [isInShoppingList, setIsInShoppingList] = useState(false);
+
+  const syncProductMeta = useCallback(async (targetBarcode: string) => {
+    const [fav, shoppingItems] = await Promise.all([
+      isProductFavorite(targetBarcode),
+      getShoppingItems(),
+    ]);
+    setIsFavorite(fav);
+    setIsInShoppingList(
+      shoppingItems.some(
+        (item) => item.barcode === targetBarcode && !item.checked
+      )
+    );
+  }, []);
 
   const loadProduct = useCallback(
     async (forceRefresh = false) => {
       setIsLoading(true);
       const lookup = await lookupProductByBarcode(barcode, { forceRefresh });
       setResult(lookup);
+      if (lookup.status === 'found') {
+        await recordScanHistory(lookup.product.barcode).catch(() => {});
+        await syncProductMeta(lookup.product.barcode).catch(() => {});
+      }
       setIsLoading(false);
     },
-    [barcode]
+    [barcode, syncProductMeta]
   );
 
   useFocusEffect(
@@ -59,18 +85,21 @@ export default function ProductScreen() {
       setIsLoading(true);
 
       lookupProductByBarcode(barcode, { forceRefresh: false }).then(
-        (lookup) => {
-          if (active) {
-            setResult(lookup);
-            setIsLoading(false);
+        async (lookup) => {
+          if (!active) return;
+          setResult(lookup);
+          if (lookup.status === 'found') {
+            await recordScanHistory(lookup.product.barcode).catch(() => {});
+            await syncProductMeta(lookup.product.barcode).catch(() => {});
           }
+          if (active) setIsLoading(false);
         }
       );
 
       return () => {
         active = false;
       };
-    }, [barcode])
+    }, [barcode, syncProductMeta])
   );
 
   const evaluation = useMemo(() => {
@@ -95,6 +124,35 @@ export default function ProductScreen() {
       );
     }
   }, [evaluation]);
+
+  const handleToggleFavorite = async (targetBarcode: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    const nextState = await toggleProductFavorite(targetBarcode);
+    setIsFavorite(nextState);
+  };
+
+  const handleAddToShopping = async (
+    targetBarcode: string,
+    productName: string
+  ) => {
+    if (isInShoppingList) {
+      Haptics.selectionAsync().catch(() => {});
+      router.push('/shopping-list');
+      return;
+    }
+
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+      () => {}
+    );
+    await upsertShoppingItem({
+      id: createLocalId('shop'),
+      name: productName,
+      barcode: targetBarcode,
+      checked: false,
+      updatedAt: new Date().toISOString(),
+    });
+    setIsInShoppingList(true);
+  };
 
   const openOcrForProduct = (options?: {
     targetBarcode?: string;
@@ -272,7 +330,7 @@ export default function ProductScreen() {
                   />
                 ) : null}
 
-                {/* 2. Scheda Prodotto con foto e dettagli */}
+                {/* 2. Scheda Prodotto con foto, dettagli, Preferito e Lista spesa */}
                 <BentoCard style={styles.heroCard}>
                   <View style={styles.sourceRow}>
                     <View
@@ -360,6 +418,91 @@ export default function ProductScreen() {
                         </Text>
                       ) : null}
                     </View>
+                  </View>
+
+                  {/* Azioni rapide: Preferito + Lista spesa */}
+                  <View style={styles.quickActionsRow}>
+                    <Pressable
+                      onPress={() => handleToggleFavorite(product.barcode)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isFavorite }}
+                      style={[
+                        styles.quickActionBtn,
+                        {
+                          backgroundColor: isFavorite
+                            ? colors.dangerSoft
+                            : colors.background,
+                          borderColor: isFavorite
+                            ? colors.dangerBorder
+                            : colors.border,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={isFavorite ? 'heart' : 'heart-outline'}
+                        size={18}
+                        color={isFavorite ? colors.danger : colors.textSecondary}
+                      />
+                      <Text
+                        style={[
+                          styles.quickActionText,
+                          {
+                            color: isFavorite
+                              ? colors.dangerText
+                              : colors.text,
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {isFavorite
+                          ? t('productFavoriteSaved')
+                          : t('productFavoriteAdd')}
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() =>
+                        handleAddToShopping(product.barcode, product.name)
+                      }
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isInShoppingList }}
+                      style={[
+                        styles.quickActionBtn,
+                        {
+                          backgroundColor: isInShoppingList
+                            ? colors.safeSoft
+                            : colors.background,
+                          borderColor: isInShoppingList
+                            ? colors.safeBorder
+                            : colors.border,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={
+                          isInShoppingList ? 'cart' : 'cart-outline'
+                        }
+                        size={18}
+                        color={
+                          isInShoppingList ? colors.safe : colors.primary
+                        }
+                      />
+                      <Text
+                        style={[
+                          styles.quickActionText,
+                          {
+                            color: isInShoppingList
+                              ? colors.safeText
+                              : colors.primary,
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {isInShoppingList
+                          ? t('productAddedToShopping')
+                          : t('productAddToShopping')}
+                      </Text>
+                    </Pressable>
                   </View>
 
                   {offlineFallback ? (
@@ -790,6 +933,25 @@ const styles = StyleSheet.create({
   },
   barcodeLabel: {
     fontSize: 12,
+  },
+  quickActionsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  quickActionBtn: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.sm,
+  },
+  quickActionText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   noticeBox: {
     flexDirection: 'row',

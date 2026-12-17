@@ -16,7 +16,7 @@ import { BentoCard } from '@/components/BentoCard';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { TactileButton } from '@/components/TactileButton';
 import { VerdictBadge } from '@/components/VerdictBadge';
-import { getAllCachedProducts } from '@/db/database';
+import { getAllCachedProducts, getShoppingItems } from '@/db/database';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { type Language } from '@/i18n/translations';
 import { useFamily } from '@/store/FamilyContext';
@@ -30,16 +30,22 @@ export default function HomeScreen() {
   const { profiles, wipeAllData } = useFamily();
   const [cachedCount, setCachedCount] = useState(0);
   const [ocrCount, setOcrCount] = useState(0);
+  const [shoppingTotal, setShoppingTotal] = useState(0);
+  const [shoppingRemaining, setShoppingRemaining] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      getAllCachedProducts()
-        .then((items) => {
+      Promise.all([getAllCachedProducts(), getShoppingItems()])
+        .then(([items, shopping]) => {
           if (active) {
             setCachedCount(items.length);
             setOcrCount(
               items.filter((item) => item.source === 'ocr_manual').length
+            );
+            setShoppingTotal(shopping.length);
+            setShoppingRemaining(
+              shopping.filter((item) => !item.checked).length
             );
           }
         })
@@ -84,6 +90,15 @@ export default function HomeScreen() {
 
   const catalogSubtitleText = `${offlineCountBase}${ocrSuffix}`;
 
+  const shoppingSubtitleText =
+    shoppingTotal === 0
+      ? t('homeShoppingEmpty')
+      : shoppingRemaining === 0
+        ? t('homeShoppingAllDone')
+        : shoppingRemaining === 1
+          ? t('homeShoppingSingle')
+          : `${shoppingRemaining} ${t('homeShoppingPlural')}`;
+
   const handleWipeAllData = () => {
     Alert.alert(t('wipeDataConfirmTitle'), t('wipeDataConfirmBody'), [
       { text: t('cancelButton'), style: 'cancel' },
@@ -94,6 +109,8 @@ export default function HomeScreen() {
           await wipeAllData();
           setCachedCount(0);
           setOcrCount(0);
+          setShoppingTotal(0);
+          setShoppingRemaining(0);
           Haptics.notificationAsync(
             Haptics.NotificationFeedbackType.Warning
           ).catch(() => {});
@@ -188,6 +205,39 @@ export default function HomeScreen() {
               ))}
             </View>
           ) : null}
+        </BentoCard>
+
+        {/* Scheda Interattiva: Lista della spesa */}
+        <BentoCard
+          onPress={() => router.push('/shopping-list')}
+          accessibilityLabel={`${t('homeShoppingTitle')}. ${shoppingSubtitleText}`}
+          style={styles.offlineCard}
+        >
+          <View
+            style={[styles.miniIcon, { backgroundColor: colors.warningSoft }]}
+          >
+            <Ionicons name="cart" size={20} color={colors.warning} />
+          </View>
+          <View style={styles.profilesBentoMeta}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
+              {t('homeShoppingTitle')}
+            </Text>
+            <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
+              {shoppingSubtitleText}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.managePill,
+              { backgroundColor: colors.warningSoft },
+            ]}
+          >
+            <Text
+              style={[styles.managePillText, { color: colors.warningText }]}
+            >
+              {t('homeCatalogOpen')}
+            </Text>
+          </View>
         </BentoCard>
 
         {/* Scheda Interattiva: Catalogo personale e offline */}
