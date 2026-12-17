@@ -2,26 +2,46 @@ export type Language = 'it' | 'en';
 
 const it = {
   appName: 'OkToEat',
-  tagline: 'Controllo allergeni chiaro e veloce per tutta la famiglia.',
-  homeGreeting: 'Pronto per la spesa',
+  tagline: 'Il tuo alleato chiaro e veloce per la spesa di tutta la famiglia.',
+  homeGreeting: 'Pronto per la spesa?',
   scanButton: 'Scansiona prodotto',
   scanSubtitle: 'Inquadra il codice a barre o inseriscilo a mano',
   bentoProfilesTitle: 'Profili famiglia',
   bentoOfflineTitle: 'Modalità offline',
-  bentoVerdictTitle: 'Anteprima semaforo sicurezza',
+  bentoVerdictTitle: 'Semaforo sicurezza',
   verdictDanger: 'Contiene allergene',
   verdictWarning: 'Possibili tracce o dubbi',
   verdictSafe: 'Nessun allergene rilevato',
   safetyNotice:
     'Il verde non garantisce mai la sicurezza al 100%: controlla sempre l’etichetta fisica, soprattutto in caso di allergie gravi.',
-  preferencesTitle: 'Aspetto e lingua',
+  preferencesTitle: 'Aspetto, lingua e guida',
   themeLabel: 'Tema',
   themeSystem: 'Sistema',
   themeLight: 'Chiaro',
   themeDark: 'Scuro',
   languageLabel: 'Lingua',
 
-  // Fase 3 — Onboarding & GDPR
+  // Ingresso — 4 slide scorrevoli + Rivedi presentazione
+  introSkipButton: 'Salta',
+  introNextButton: 'Avanti',
+  introStartPrivacyButton: 'Continua alla privacy',
+  introFinishReplayButton: 'Torna all’app',
+  introSlide1Title: 'Scansiona il codice a barre',
+  introSlide1Body:
+    'Inquadra la confezione in corsia: Oki controlla gli ingredienti in un attimo, anche quando in negozio non c’è campo.',
+  introSlide2Title: 'Un profilo per ogni familiare',
+  introSlide2Body:
+    'Aggiungi tutte le persone di casa con le loro allergie, intolleranze e l’attenzione alle possibili tracce.',
+  introSlide3Title: 'Risultato chiaro a colpo d’occhio',
+  introSlide3Body:
+    'Rosso, giallo o verde sempre con icona e motivazione: vedi subito chi può mangiare il prodotto e perché.',
+  introSlide4Title: 'Controlla sempre l’etichetta',
+  introSlide4Body:
+    'OkToEat è un aiuto per la spesa, non una garanzia al 100%. Verifica sempre l’etichetta fisica del prodotto, soprattutto in caso di allergie gravi.',
+  homeReplayIntroButton: 'Rivedi presentazione',
+  homeReplayIntroHint: 'Riguarda la guida introduttiva di OkToEat',
+
+  // Fase 3 — Onboarding & GDPR (testo consenso invariato)
   onboardingStepBadge1: 'Passo 1 di 2 · Privacy GDPR',
   onboardingStepBadge2: 'Passo 2 di 2 · Primo profilo',
   gdprTitle: 'I tuoi dati sanitari sono al sicuro',
@@ -87,7 +107,7 @@ const it = {
   editProfileTitle: 'Modifica profilo',
   newProfileTitle: 'Nuovo profilo',
   backButton: 'Indietro',
-  homeProfilesCountEmpty: 'Tocca per aggiungere',
+  homeProfilesCountEmpty: 'Tocca per aggiungere il primo',
   homeProfilesSingle: '1 profilo attivo',
   homeProfilesPlural: 'profili attivi',
   homeProfilesManage: 'Gestisci',
@@ -101,7 +121,7 @@ const it = {
   wipeDataConfirmAction: 'Elimina tutto',
 
   // Fase 4 — Scanner & Open Food Facts
-  homeOfflineCountEmpty: 'Nessun prodotto ancora in cache',
+  homeOfflineCountEmpty: 'Ancora vuoto · Scansiona per salvare offline',
   homeOfflineCountSingle: '1 prodotto pronto offline',
   homeOfflineCountPlural: 'prodotti pronti offline',
   scannerTitle: 'Scanner codice a barre',
@@ -121,7 +141,7 @@ const it = {
   scannerManualSearch: 'Cerca prodotto',
   scannerInvalidBarcode:
     'Inserisci un codice a barre valido (da 8 a 14 cifre).',
-  productLoading: 'Ricerca prodotto su Open Food Facts...',
+  productLoading: 'Oki sta cercando gli ingredienti su Open Food Facts...',
   productSourceOnline: 'Open Food Facts · Online',
   productSourceCache: 'Cache locale · Offline',
   productSourceOcr: 'Etichetta OCR · Verificata',
@@ -136,18 +156,18 @@ const it = {
   productAllergensTagsTitle: 'Allergeni dichiarati (Open Food Facts)',
   productTracesTagsTitle: 'Possibili tracce dichiarate',
   productNoneDeclared: 'Nessuno segnalato nei tag',
-  productNotFoundTitle: 'Prodotto non trovato',
+  productNotFoundTitle: 'Prodotto non ancora in archivio',
   productNotFoundBody:
-    'Questo codice a barre non è ancora su Open Food Facts. Fotografa l’etichetta degli ingredienti per analizzarlo subito e salvarlo offline.',
+    'Questo codice a barre non è ancora su Open Food Facts. Fotografa l’etichetta degli ingredienti: Oki ti aiuta a leggerla e salvarla offline.',
   productNetworkErrorTitle: 'Connessione non disponibile',
   productNetworkErrorBody:
-    'Impossibile contattare Open Food Facts e questo prodotto non è ancora salvato nella cache offline.',
+    'Non riusciamo a raggiungere Open Food Facts e questo prodotto non è ancora salvato offline. Puoi comunque leggere l’etichetta con la fotocamera o scriverla a mano.',
   productRetryButton: 'Riprova',
   productScanAnother: 'Scansiona un altro prodotto',
   productOffAttribution:
     'Dati prodotto da Open Food Facts (licenza ODbL). Controlla sempre l’etichetta fisica.',
 
-  // Fase 5 — Motore Allergeni & Verdetto Famiglia
+  // Fase 5 — Motore Allergeni & Verdetto Famiglia (tono serio e chiaro)
   familyVerdictTitle: 'Chi può mangiarlo in famiglia',
   familyVerdictNoProfilesTitle: 'Nessun profilo configurato',
   familyVerdictNoProfilesBody:
@@ -195,9 +215,9 @@ const it = {
   ocrTakePhotoButton: 'Scatta',
   ocrTypeManuallyButton: 'Scrivi a mano',
   ocrManualShortButton: 'A mano',
-  ocrProcessingTitle: 'Lettura testo in corso...',
+  ocrProcessingTitle: 'Oki sta leggendo l’etichetta...',
   ocrProcessingSubtitle:
-    'Compressione foto ed estrazione ingredienti tramite OCR.',
+    'Compressione foto ed estrazione della lista ingredienti.',
   ocrReviewTitle: 'Controlla e conferma il testo',
   ocrReviewSafetyBanner:
     'Controlla sempre il testo estratto rispetto all’etichetta fisica prima di analizzarlo: l’OCR può saltare o storpiare alcune parole.',
@@ -224,7 +244,7 @@ const it = {
   alternativesTitle: 'Alternative adatte alla famiglia',
   alternativesSubtitle:
     'Prodotti della stessa categoria che risultano verdi per tutti i profili.',
-  alternativesLoading: 'Ricerca alternative sicure su Open Food Facts...',
+  alternativesLoading: 'Oki cerca alternative adatte su Open Food Facts...',
   alternativesEmpty:
     'Nessuna alternativa completamente verde trovata in questa categoria al momento.',
   alternativesNetworkError:
@@ -247,7 +267,7 @@ const it = {
   catalogFilterOcr: 'Etichette OCR',
   catalogFilterOff: 'Open Food Facts',
   catalogEmptyAll:
-    'Nessun prodotto nel catalogo personale. Scansiona un codice a barre o fotografa un’etichetta per iniziare.',
+    'La tua dispensa è ancora vuota. Scansiona il primo prodotto o fotografa un’etichetta per iniziare.',
   catalogEmptyOcr:
     'Nessuna etichetta OCR salvata. Fotografa un prodotto non presente su Open Food Facts per aggiungerlo qui.',
   catalogEmptySearch: 'Nessun prodotto corrisponde alla ricerca.',
@@ -286,20 +306,20 @@ const it = {
   catalogFilterFavorites: 'Preferiti',
   catalogFilterHistory: 'Recenti',
   catalogEmptyFavorites:
-    'Nessun prodotto preferito ancora. Tocca il cuore nella scheda di un prodotto sicuro per salvarlo qui.',
+    'Nessun preferito ancora. Tocca il cuore nella scheda di un prodotto approvato per ritrovarlo subito qui.',
   catalogEmptyHistory:
-    'Nessuna scansione recente ancora. Scansiona un prodotto per iniziare la cronologia.',
+    'Nessuna scansione recente ancora. Inquadra il primo codice a barre per iniziare.',
   homeShoppingTitle: 'Lista della spesa',
-  homeShoppingEmpty: 'Lista vuota · Tocca per aggiungere',
+  homeShoppingEmpty: 'Lista vuota · Cosa mettiamo nel carrello?',
   homeShoppingSingle: '1 articolo da prendere',
   homeShoppingPlural: 'articoli da prendere',
-  homeShoppingAllDone: 'Tutto preso!',
+  homeShoppingAllDone: 'Tutto nel carrello!',
   shoppingTitle: 'Lista della spesa',
   shoppingSubtitle:
     'Funziona anche offline. I profili e le allergie restano sempre solo sul tuo telefono.',
   shoppingAddPlaceholder: 'Es. Latte d’avena, mele, pasta di riso...',
   shoppingEmpty:
-    'La tua lista della spesa è vuota. Aggiungi un articolo qui sopra oppure direttamente dalla scheda di un prodotto.',
+    'Lista vuota: aggiungi un articolo qui sopra oppure direttamente dalla scheda di un prodotto.',
   shoppingClearChecked: 'Rimuovi presi',
   shoppingToBuySection: 'Da prendere',
   shoppingCheckedSection: 'Nel carrello',
@@ -316,7 +336,7 @@ const it = {
   shoppingSyncStatusUnconfigured:
     'Modalità solo locale attiva (configura Supabase in .env per sincronizzare tra più telefoni).',
   shoppingSyncStatusError:
-    'Sincronizzazione non riuscita. La lista resta salvata offline sul telefono.',
+    'Sincronizzazione non riuscita. La lista resta comunque salvata offline sul telefono.',
   shoppingSyncDisconnect: 'Scollega',
 } as const;
 
@@ -324,26 +344,46 @@ export type TranslationKey = keyof typeof it;
 
 const en: Record<TranslationKey, string> = {
   appName: 'OkToEat',
-  tagline: 'Fast, clear allergen checks for the whole family.',
-  homeGreeting: 'Ready to shop',
+  tagline: 'Your clear, fast shopping ally for the whole family.',
+  homeGreeting: 'Ready to shop?',
   scanButton: 'Scan product',
   scanSubtitle: 'Point at a barcode or enter it manually',
   bentoProfilesTitle: 'Family profiles',
   bentoOfflineTitle: 'Offline mode',
-  bentoVerdictTitle: 'Safety traffic-light preview',
+  bentoVerdictTitle: 'Safety traffic light',
   verdictDanger: 'Contains allergen',
   verdictWarning: 'Possible traces or unclear',
   verdictSafe: 'No allergen detected',
   safetyNotice:
     'Green never means 100% safe: always double-check the physical label, especially for severe allergies.',
-  preferencesTitle: 'Appearance & language',
+  preferencesTitle: 'Appearance, language & guide',
   themeLabel: 'Theme',
   themeSystem: 'System',
   themeLight: 'Light',
   themeDark: 'Dark',
   languageLabel: 'Language',
 
-  // Phase 3 — Onboarding & GDPR
+  // Entrance — 4 swipeable slides + Replay
+  introSkipButton: 'Skip',
+  introNextButton: 'Next',
+  introStartPrivacyButton: 'Continue to privacy',
+  introFinishReplayButton: 'Back to app',
+  introSlide1Title: 'Scan the barcode',
+  introSlide1Body:
+    'Point at the package in the aisle: Oki checks the ingredients in a moment, even when store signal is weak.',
+  introSlide2Title: 'A profile for everyone',
+  introSlide2Body:
+    'Add each family member with their own allergies, intolerances, and cross-contamination preferences.',
+  introSlide3Title: 'Clear results at a glance',
+  introSlide3Body:
+    'Red, yellow, or green always paired with an icon and clear reason: see at once who can eat it and why.',
+  introSlide4Title: 'Always check the physical label',
+  introSlide4Body:
+    'OkToEat is a shopping aid, not a 100% guarantee. Always verify ingredients on the physical package, especially for severe allergies.',
+  homeReplayIntroButton: 'Replay intro',
+  homeReplayIntroHint: 'Watch the OkToEat welcome tour again',
+
+  // Phase 3 — Onboarding & GDPR (consent text unchanged)
   onboardingStepBadge1: 'Step 1 of 2 · GDPR Privacy',
   onboardingStepBadge2: 'Step 2 of 2 · First profile',
   gdprTitle: 'Your health data stays private',
@@ -409,7 +449,7 @@ const en: Record<TranslationKey, string> = {
   editProfileTitle: 'Edit profile',
   newProfileTitle: 'New profile',
   backButton: 'Back',
-  homeProfilesCountEmpty: 'Tap to add',
+  homeProfilesCountEmpty: 'Tap to add your first',
   homeProfilesSingle: '1 active profile',
   homeProfilesPlural: 'active profiles',
   homeProfilesManage: 'Manage',
@@ -423,7 +463,7 @@ const en: Record<TranslationKey, string> = {
   wipeDataConfirmAction: 'Delete everything',
 
   // Phase 4 — Scanner & Open Food Facts
-  homeOfflineCountEmpty: 'No products cached yet',
+  homeOfflineCountEmpty: 'Empty so far · Scan to save offline',
   homeOfflineCountSingle: '1 product ready offline',
   homeOfflineCountPlural: 'products ready offline',
   scannerTitle: 'Barcode scanner',
@@ -441,7 +481,7 @@ const en: Record<TranslationKey, string> = {
   scannerManualPlaceholder: 'E.g. 8000500310427',
   scannerManualSearch: 'Look up product',
   scannerInvalidBarcode: 'Enter a valid barcode (8 to 14 digits).',
-  productLoading: 'Looking up product on Open Food Facts...',
+  productLoading: 'Oki is checking ingredients on Open Food Facts...',
   productSourceOnline: 'Open Food Facts · Online',
   productSourceCache: 'Local cache · Offline',
   productSourceOcr: 'OCR Label · Verified',
@@ -456,18 +496,18 @@ const en: Record<TranslationKey, string> = {
   productAllergensTagsTitle: 'Declared allergens (Open Food Facts)',
   productTracesTagsTitle: 'Declared possible traces',
   productNoneDeclared: 'None listed in tags',
-  productNotFoundTitle: 'Product not found',
+  productNotFoundTitle: 'Not in the catalog yet',
   productNotFoundBody:
-    'This barcode is not on Open Food Facts yet. Photograph the ingredient label to analyze it right away and save it offline.',
+    'This barcode is not on Open Food Facts yet. Photograph the ingredient label so Oki can help you read and save it offline.',
   productNetworkErrorTitle: 'Connection unavailable',
   productNetworkErrorBody:
-    'Could not reach Open Food Facts and this product is not saved in your offline cache yet.',
+    'We could not reach Open Food Facts and this product is not saved offline yet. You can still scan the label with the camera or type it manually.',
   productRetryButton: 'Try again',
   productScanAnother: 'Scan another product',
   productOffAttribution:
     'Product data from Open Food Facts (ODbL license). Always double-check the physical label.',
 
-  // Phase 5 — Allergen Engine & Family Verdicts
+  // Phase 5 — Allergen Engine & Family Verdicts (serious, clear tone)
   familyVerdictTitle: 'Who can eat this in your family',
   familyVerdictNoProfilesTitle: 'No family profiles yet',
   familyVerdictNoProfilesBody:
@@ -514,9 +554,9 @@ const en: Record<TranslationKey, string> = {
   ocrTakePhotoButton: 'Snap',
   ocrTypeManuallyButton: 'Type manually',
   ocrManualShortButton: 'Manual',
-  ocrProcessingTitle: 'Reading label text...',
+  ocrProcessingTitle: 'Oki is reading the label...',
   ocrProcessingSubtitle:
-    'Compressing photo and extracting ingredients via OCR.',
+    'Compressing photo and extracting the ingredient list.',
   ocrReviewTitle: 'Review & confirm text',
   ocrReviewSafetyBanner:
     'Always compare the extracted text with the physical label before analyzing: OCR can miss or misread words.',
@@ -543,7 +583,7 @@ const en: Record<TranslationKey, string> = {
   alternativesTitle: 'Family-safe alternatives',
   alternativesSubtitle:
     'Products in the same category that score green for every profile.',
-  alternativesLoading: 'Searching safe alternatives on Open Food Facts...',
+  alternativesLoading: 'Oki is looking for safe alternatives on Open Food Facts...',
   alternativesEmpty:
     'No fully green alternatives found in this category right now.',
   alternativesNetworkError:
@@ -566,7 +606,7 @@ const en: Record<TranslationKey, string> = {
   catalogFilterOcr: 'OCR labels',
   catalogFilterOff: 'Open Food Facts',
   catalogEmptyAll:
-    'No products in your personal catalog yet. Scan a barcode or photograph a label to start.',
+    'Your pantry is empty so far. Scan your first product or photograph a label to get started.',
   catalogEmptyOcr:
     'No OCR labels saved yet. Photograph a product missing from Open Food Facts to add it here.',
   catalogEmptySearch: 'No products match your search.',
@@ -605,20 +645,20 @@ const en: Record<TranslationKey, string> = {
   catalogFilterFavorites: 'Favorites',
   catalogFilterHistory: 'Recent',
   catalogEmptyFavorites:
-    'No favorite products yet. Tap the heart on any safe product screen to save it here.',
+    'No favorites yet. Tap the heart on any approved product to find it right away here.',
   catalogEmptyHistory:
-    'No recent scans yet. Scan a product to start your history.',
+    'No recent scans yet. Scan your first barcode to get started.',
   homeShoppingTitle: 'Shopping list',
-  homeShoppingEmpty: 'List empty · Tap to add',
+  homeShoppingEmpty: 'List empty · What shall we add?',
   homeShoppingSingle: '1 item to buy',
   homeShoppingPlural: 'items to buy',
-  homeShoppingAllDone: 'All done!',
+  homeShoppingAllDone: 'All in the cart!',
   shoppingTitle: 'Shopping list',
   shoppingSubtitle:
     'Works offline too. Profiles and allergy data always stay only on your phone.',
   shoppingAddPlaceholder: 'E.g. Oat milk, apples, rice pasta...',
   shoppingEmpty:
-    'Your shopping list is empty. Add an item above or directly from any product screen.',
+    'Your list is empty: add an item above or directly from any product screen.',
   shoppingClearChecked: 'Clear checked',
   shoppingToBuySection: 'To buy',
   shoppingCheckedSection: 'In cart',
@@ -635,7 +675,7 @@ const en: Record<TranslationKey, string> = {
   shoppingSyncStatusUnconfigured:
     'Local-only mode active (configure Supabase in .env to sync across phones).',
   shoppingSyncStatusError:
-    'Sync failed. Your list remains saved offline on this device.',
+    'Sync failed. Your list stays saved offline on this device.',
   shoppingSyncDisconnect: 'Disconnect',
 };
 

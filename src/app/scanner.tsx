@@ -1,25 +1,28 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
-    CameraView,
-    useCameraPermissions,
-    type BarcodeScanningResult,
+  CameraView,
+  useCameraPermissions,
+  type BarcodeScanningResult,
 } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    Pressable,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Animated,
+  Easing,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
+import { OkiMascot } from '@/components/OkiMascot';
 import { TactileButton } from '@/components/TactileButton';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { isValidBarcode, sanitizeBarcode } from '@/services/openFoodFacts';
@@ -28,7 +31,7 @@ import { radius, spacing } from '@/theme/tokens';
 
 export default function ScannerScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { t } = useLanguage();
   const [permission, requestPermission] = useCameraPermissions();
 
@@ -38,6 +41,7 @@ export default function ScannerScreen() {
   const [manualError, setManualError] = useState<string | null>(null);
   const [isScreenFocused, setIsScreenFocused] = useState(true);
   const scanLockRef = useRef(false);
+  const laserAnim = useRef(new Animated.Value(0)).current;
 
   useFocusEffect(
     useCallback(() => {
@@ -49,6 +53,42 @@ export default function ScannerScreen() {
       };
     }, [])
   );
+
+  // Animazione leggera del fascio nel mirino solo quando la fotocamera è attiva
+  useEffect(() => {
+    if (!isScreenFocused || !permission?.granted || manualOpen) {
+      laserAnim.stopAnimation();
+      return;
+    }
+
+    laserAnim.setValue(0);
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(laserAnim, {
+          toValue: 1,
+          duration: 1500,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(laserAnim, {
+          toValue: 0,
+          duration: 1500,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    loop.start();
+    return () => {
+      loop.stop();
+    };
+  }, [isScreenFocused, permission?.granted, manualOpen, laserAnim]);
+
+  const laserTranslateY = laserAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [18, 148],
+  });
 
   const openProduct = useCallback(
     (barcode: string) => {
@@ -115,12 +155,17 @@ export default function ScannerScreen() {
             styles.modalSheet,
             {
               backgroundColor: colors.surface,
-              borderColor: colors.border,
+              borderColor: colors.borderStrong,
             },
           ]}
         >
           <View style={styles.modalHeader}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <Text
+              style={[
+                styles.modalTitle,
+                { color: colors.text, fontFamily: fonts.displayBold },
+              ]}
+            >
               {t('scannerManualTitle')}
             </Text>
             <Pressable
@@ -133,7 +178,12 @@ export default function ScannerScreen() {
             </Pressable>
           </View>
 
-          <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              styles.modalSubtitle,
+              { color: colors.textSecondary, fontFamily: fonts.medium },
+            ]}
+          >
             {t('scannerManualSubtitle')}
           </Text>
 
@@ -155,13 +205,19 @@ export default function ScannerScreen() {
               {
                 color: colors.text,
                 backgroundColor: colors.background,
-                borderColor: manualError ? colors.danger : colors.border,
+                borderColor: manualError ? colors.danger : colors.borderStrong,
+                fontFamily: fonts.bold,
               },
             ]}
           />
 
           {manualError ? (
-            <Text style={[styles.errorText, { color: colors.danger }]}>
+            <Text
+              style={[
+                styles.errorText,
+                { color: colors.danger, fontFamily: fonts.semiBold },
+              ]}
+            >
               {manualError}
             </Text>
           ) : null}
@@ -185,30 +241,44 @@ export default function ScannerScreen() {
       >
         <View style={styles.permissionContainer}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              router.back();
+            }}
             accessibilityRole="button"
             style={styles.backRow}
           >
             <Ionicons name="chevron-back" size={20} color={colors.primary} />
-            <Text style={[styles.backText, { color: colors.primary }]}>
+            <Text
+              style={[
+                styles.backText,
+                { color: colors.primary, fontFamily: fonts.bold },
+              ]}
+            >
               {t('backButton')}
             </Text>
           </Pressable>
 
           <BentoCard style={styles.permissionCard}>
-            <View
+            <OkiMascot
+              size={72}
+              mood="scan"
+              showBadge
+              badgeColor={colors.primary}
+            />
+            <Text
               style={[
-                styles.permissionIconWrap,
-                { backgroundColor: colors.primarySoft },
+                styles.permissionTitle,
+                { color: colors.text, fontFamily: fonts.displayBold },
               ]}
             >
-              <Ionicons name="camera-outline" size={30} color={colors.primary} />
-            </View>
-            <Text style={[styles.permissionTitle, { color: colors.text }]}>
               {t('scannerPermissionTitle')}
             </Text>
             <Text
-              style={[styles.permissionBody, { color: colors.textSecondary }]}
+              style={[
+                styles.permissionBody,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
             >
               {t('scannerPermissionBody')}
             </Text>
@@ -222,19 +292,26 @@ export default function ScannerScreen() {
           </BentoCard>
 
           <Pressable
-            onPress={() => setManualOpen(true)}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              setManualOpen(true);
+            }}
             accessibilityRole="button"
             style={[
               styles.manualFallbackBtn,
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.border,
+                borderBottomColor: colors.borderStrong,
               },
             ]}
           >
             <Ionicons name="keypad-outline" size={20} color={colors.primary} />
             <Text
-              style={[styles.manualFallbackText, { color: colors.primary }]}
+              style={[
+                styles.manualFallbackText,
+                { color: colors.primary, fontFamily: fonts.bold },
+              ]}
             >
               {t('scannerManualTitle')}
             </Text>
@@ -248,6 +325,7 @@ export default function ScannerScreen() {
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.border,
+                borderBottomColor: colors.borderStrong,
               },
             ]}
           >
@@ -257,7 +335,10 @@ export default function ScannerScreen() {
               color={colors.primary}
             />
             <Text
-              style={[styles.manualFallbackText, { color: colors.primary }]}
+              style={[
+                styles.manualFallbackText,
+                { color: colors.primary, fontFamily: fonts.bold },
+              ]}
             >
               {t('ocrTypeManuallyButton')}
             </Text>
@@ -296,20 +377,37 @@ export default function ScannerScreen() {
           >
             <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
           </Pressable>
-          <Text style={styles.scannerTitle}>{t('scannerTitle')}</Text>
+          <Text
+            style={[styles.scannerTitle, { fontFamily: fonts.displayBold }]}
+          >
+            {t('scannerTitle')}
+          </Text>
           <View style={styles.topSpacer} />
         </View>
 
-        {/* Mirino centrale */}
+        {/* Mirino centrale con fascio ottanio animato */}
         <View style={styles.frameArea}>
           <View style={styles.viewfinder}>
             <View style={[styles.corner, styles.topLeft]} />
             <View style={[styles.corner, styles.topRight]} />
             <View style={[styles.corner, styles.bottomLeft]} />
             <View style={[styles.corner, styles.bottomRight]} />
+
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.laserLine,
+                {
+                  backgroundColor: colors.accent,
+                  transform: [{ translateY: laserTranslateY }],
+                },
+              ]}
+            />
           </View>
           <View style={styles.hintPill}>
-            <Text style={styles.hintText}>{t('scannerHint')}</Text>
+            <Text style={[styles.hintText, { fontFamily: fonts.semiBold }]}>
+              {t('scannerHint')}
+            </Text>
           </View>
         </View>
 
@@ -326,15 +424,27 @@ export default function ScannerScreen() {
             accessibilityState={{ selected: torchEnabled }}
             style={[
               styles.controlAction,
-              torchEnabled && { backgroundColor: colors.primary },
+              torchEnabled && {
+                backgroundColor: colors.primary,
+                borderColor: colors.primaryPressed,
+              },
             ]}
           >
             <Ionicons
               name={torchEnabled ? 'flashlight' : 'flashlight-outline'}
               size={22}
-              color="#FFFFFF"
+              color={torchEnabled ? colors.onPrimary : '#FFFFFF'}
             />
-            <Text style={styles.controlActionText} numberOfLines={1}>
+            <Text
+              style={[
+                styles.controlActionText,
+                {
+                  color: torchEnabled ? colors.onPrimary : '#FFFFFF',
+                  fontFamily: fonts.bold,
+                },
+              ]}
+              numberOfLines={1}
+            >
               {torchEnabled ? t('scannerTorchOn') : t('scannerTorchOff')}
             </Text>
           </Pressable>
@@ -350,7 +460,10 @@ export default function ScannerScreen() {
             style={styles.controlAction}
           >
             <Ionicons name="keypad-outline" size={22} color="#FFFFFF" />
-            <Text style={styles.controlActionText} numberOfLines={1}>
+            <Text
+              style={[styles.controlActionText, { fontFamily: fonts.bold }]}
+              numberOfLines={1}
+            >
               {t('scannerManualButton')}
             </Text>
           </Pressable>
@@ -361,7 +474,10 @@ export default function ScannerScreen() {
             style={styles.controlAction}
           >
             <Ionicons name="document-text-outline" size={22} color="#FFFFFF" />
-            <Text style={styles.controlActionText} numberOfLines={1}>
+            <Text
+              style={[styles.controlActionText, { fontFamily: fonts.bold }]}
+              numberOfLines={1}
+            >
               {t('scannerOcrButton')}
             </Text>
           </Pressable>
@@ -391,21 +507,13 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 15,
-    fontWeight: '600',
   },
   permissionCard: {
     gap: spacing.md,
   },
-  permissionIconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   permissionTitle: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 23,
+    lineHeight: 29,
   },
   permissionBody: {
     fontSize: 15,
@@ -414,7 +522,8 @@ const styles = StyleSheet.create({
   manualFallbackBtn: {
     minHeight: 54,
     borderRadius: radius.lg,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -422,7 +531,6 @@ const styles = StyleSheet.create({
   },
   manualFallbackText: {
     fontSize: 15,
-    fontWeight: '700',
   },
   cameraRoot: {
     flex: 1,
@@ -442,14 +550,15 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    backgroundColor: 'rgba(13, 17, 26, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   scannerTitle: {
     color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 19,
     textShadowColor: 'rgba(0,0,0,0.6)',
     textShadowRadius: 6,
   },
@@ -499,8 +608,18 @@ const styles = StyleSheet.create({
     borderRightWidth: 4,
     borderBottomRightRadius: 16,
   },
+  laserLine: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    height: 3,
+    borderRadius: radius.full,
+    opacity: 0.9,
+  },
   hintPill: {
-    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    backgroundColor: 'rgba(13, 17, 26, 0.76)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: radius.full,
@@ -508,7 +627,6 @@ const styles = StyleSheet.create({
   hintText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '600',
     textAlign: 'center',
   },
   bottomControls: {
@@ -519,7 +637,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 64,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(15, 23, 42, 0.78)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(13, 17, 26, 0.8)',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -529,20 +649,19 @@ const styles = StyleSheet.create({
   controlActionText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '700',
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: 'rgba(11, 17, 32, 0.6)',
     justifyContent: 'flex-end',
   },
   modalDismissArea: {
     flex: 1,
   },
   modalSheet: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    borderTopWidth: 1,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    borderTopWidth: 1.5,
     padding: spacing.xl,
     gap: spacing.md,
   },
@@ -552,8 +671,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   modalTitle: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 22,
   },
   modalSubtitle: {
     fontSize: 14,
@@ -562,14 +680,12 @@ const styles = StyleSheet.create({
   manualInput: {
     minHeight: 52,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     paddingHorizontal: spacing.md,
     fontSize: 18,
-    fontWeight: '600',
     letterSpacing: 1,
   },
   errorText: {
     fontSize: 13,
-    fontWeight: '600',
   },
 });

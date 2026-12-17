@@ -1,22 +1,24 @@
 # OkToEat — Diario dei Progressi
 
 ## Info progetto
-- **Nome app:** OkToEat
+- **Nome app:** OkToEat ("Oki l'Alleato")
 - **Piattaforme:** iOS & Android (React Native 0.88.2 + React 19.3 + Expo SDK 58 + TypeScript 6.0)
 - **Root Expo Router:** `src/app`
-- **Stile grafico:** Stile 2 — Bento Tattile (light/dark, uso a una mano, accessibile)
-- **Setup:** Windows + iPhone (Expo Go con login Expo) | Budget: 0 €
-- **Backend:** Supabase (free tier) + SQLite offline + Open Food Facts API v2
+- **Identità & Design System:** Oki l'Alleato — palette Indaco/Ottanio (chiaro/scuro), font Fredoka + Plus Jakarta Sans, card e pulsanti tattili, mascotte vettoriale Oki, semaforo sicurezza accessibile
+- **Setup:** Windows + iPhone (Expo Go) | Budget: 0 €
+- **Backend:** Supabase (free tier, sola lista spesa condivisa) + SQLite offline + Open Food Facts API v2
 
 ## Stato delle fasi
-- [x] **Fase 1:** Preparazione del PC (Node v24.14.0, npm 11.9.0, Git, VS Code + ESLint/Prettier, Expo Go, GitHub)
-- [x] **Fase 2:** Progetto base & Design System (Bento Tattile, tema chiaro/scuro/sistema, i18n IT/EN, componenti base)
-- [x] **Fase 3:** Onboarding, Profili familiari & GDPR (`expo-sqlite`, consenso Art. 9 GDPR, 14 allergeni UE + lattosio + voci personalizzate, livelli gravità, tracce, cancellazione totale dati)
-- [x] **Fase 4:** Scanner codice a barre & Open Food Facts (`expo-camera` con torcia e inserimento manuale, API v2 con `User-Agent`, cache offline SQLite)
-- [x] **Fase 5:** Motore deterministico allergeni & test automatici (dizionario sinonimi/derivati IT/EN, codici E, latte vs lattosio, residui delattosati, traduzione tag OFF, rilevamento lingua reale etichetta, avviso modifiche non salvate, 14 test verdi con Vitest)
-- [x] **Fase 6:** OCR etichette, Alternative sicure, Catalogo personale & Foto (`expo-image-manipulator` + `expo-image-picker`, Strategy Pattern OCR con conferma obbligatoria e filtro intelligente lista ingredienti, ricerca alternative CDN filtrate su tutta la famiglia con controllo qualità lista ingredienti, catalogo personale offline con filtri/ricerca, foto profili e copertine prodotti OCR salvate in SQLite, 22 test verdi con Vitest)
-- [x] **Fase 7:** Cronologia, preferiti, lista spesa condivisa & Supabase (cronologia scansioni, prodotti preferiti, lista spesa offline-first con semaforo famiglia live, sincronizzazione opzionale via Supabase con codice famiglia `OKTO-XXXX`, 24 test verdi con Vitest)
-- [ ] **Fase 8:** Accessibilità, test finali, build APK & Portfolio GitHub (prossima)
+- [x] **Fase 1:** Preparazione del PC (Node, npm, Git, VS Code, Expo Go, GitHub)
+- [x] **Fase 2:** Progetto base & Design System (tema chiaro/scuro/sistema, i18n IT/EN, componenti base)
+- [x] **Fase 3:** Onboarding, Profili familiari & GDPR (`expo-sqlite`, consenso Art. 9 GDPR, 14 allergeni UE + lattosio + voci personalizzate, gravità, tracce, cancellazione totale dati)
+- [x] **Fase 4:** Scanner codice a barre & Open Food Facts (`expo-camera`, torcia, inserimento manuale, cache offline SQLite)
+- [x] **Fase 5:** Motore deterministico allergeni & test automatici (sinonimi IT/EN, codici E, latte vs lattosio, residui delattosati, rilevamento lingua etichetta)
+- [x] **Fase 6:** OCR etichette, Alternative sicure, Catalogo personale & Foto (conferma obbligatoria OCR, filtro ingredienti, foto profili e copertine prodotti)
+- [x] **Fase 7:** Cronologia, preferiti, lista spesa condivisa & Supabase (codice famiglia `OKTO-XXXX`, merge offline/cloud, 24 test verdi con Vitest)
+- [x] **Restyling Identità & Ingresso ("Oki l'Alleato"):** tema unico, font Fredoka + Plus Jakarta Sans, mascotte SVG Oki, splash animata, 4 slide introduttive + GDPR ridisegnato + "Rivedi presentazione", restyling completo di tutte le schermate
+- [ ] **Fase 8:** Portfolio GitHub, icona app nativa (`app.json`), accessibilità finale & build APK Android (in corso)
+- [ ] **Extra finale:** Supporto Web/PWA su Vercel
 
 ## Prossimo passo
-- Avviare Fase 8: rifinitura accessibilità, documentazione portfolio (`README.md`, `.env.example`, `supabase/schema.sql`), configurazione build APK Android (EAS) e preparazione al successivo supporto Web/PWA su Vercel.
+- Completare i file Portfolio (`README.md`, `.env.example`, `supabase/schema.sql`), configurare icona/splash in `app.json`, fare il check accessibilità/lint finale e preparare `eas.json` per l'APK Android.

@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
+import { OkiMascot } from '@/components/OkiMascot';
 import {
     clearCheckedShoppingItems,
     deleteShoppingItem,
@@ -47,7 +48,7 @@ import { type ShoppingItem, type SyncStatus } from '@/types/shopping';
 
 export default function ShoppingListScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { language, t } = useLanguage();
   const { profiles } = useFamily();
 
@@ -227,10 +228,26 @@ export default function ShoppingListScreen() {
     setSyncStatus(isSupabaseConfigured() ? 'idle' : 'unconfigured');
   };
 
-  const getVerdictDotColor = (verdict: SafetyVerdict) => {
-    if (verdict === 'danger') return colors.danger;
-    if (verdict === 'warning') return colors.warning;
-    return colors.safe;
+  const getVerdictMeta = (verdict: SafetyVerdict) => {
+    if (verdict === 'danger') {
+      return {
+        color: colors.danger,
+        icon: 'close-circle' as const,
+        label: t('profileVerdictDanger'),
+      };
+    }
+    if (verdict === 'warning') {
+      return {
+        color: colors.warning,
+        icon: 'warning' as const,
+        label: t('profileVerdictWarning'),
+      };
+    }
+    return {
+      color: colors.safe,
+      icon: 'checkmark-circle' as const,
+      label: t('profileVerdictSafe'),
+    };
   };
 
   const renderShoppingRow = (item: ShoppingItem) => {
@@ -240,6 +257,7 @@ export default function ShoppingListScreen() {
         ? evaluateProductForFamily(linkedProduct, profiles, language)
             .overallVerdict
         : null;
+    const verdictMeta = verdict ? getVerdictMeta(verdict) : null;
 
     return (
       <View
@@ -249,6 +267,7 @@ export default function ShoppingListScreen() {
           {
             backgroundColor: colors.surfaceElevated,
             borderColor: colors.border,
+            borderBottomColor: colors.borderStrong,
             opacity: item.checked ? 0.65 : 1,
           },
         ]}
@@ -258,6 +277,7 @@ export default function ShoppingListScreen() {
           hitSlop={8}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: item.checked }}
+          accessibilityLabel={item.name}
           style={styles.checkWrap}
         >
           <Ionicons
@@ -285,6 +305,7 @@ export default function ShoppingListScreen() {
               styles.itemName,
               {
                 color: colors.text,
+                fontFamily: fonts.semiBold,
                 textDecorationLine: item.checked ? 'line-through' : 'none',
               },
             ]}
@@ -293,22 +314,20 @@ export default function ShoppingListScreen() {
             {item.name}
           </Text>
 
-          {verdict ? (
+          {verdictMeta ? (
             <View style={styles.verdictInline}>
-              <View
-                style={[
-                  styles.verdictDot,
-                  { backgroundColor: getVerdictDotColor(verdict) },
-                ]}
+              <Ionicons
+                name={verdictMeta.icon}
+                size={13}
+                color={verdictMeta.color}
               />
               <Text
-                style={[styles.verdictInlineText, { color: colors.textMuted }]}
+                style={[
+                  styles.verdictInlineText,
+                  { color: colors.textSecondary, fontFamily: fonts.medium },
+                ]}
               >
-                {verdict === 'danger'
-                  ? t('profileVerdictDanger')
-                  : verdict === 'warning'
-                    ? t('profileVerdictWarning')
-                    : t('profileVerdictSafe')}
+                {verdictMeta.label}
               </Text>
             </View>
           ) : null}
@@ -350,18 +369,41 @@ export default function ShoppingListScreen() {
             style={styles.backRow}
           >
             <Ionicons name="chevron-back" size={20} color={colors.primary} />
-            <Text style={[styles.backText, { color: colors.primary }]}>
+            <Text
+              style={[
+                styles.backText,
+                { color: colors.primary, fontFamily: fonts.bold },
+              ]}
+            >
               {t('backButton')}
             </Text>
           </Pressable>
 
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.text }]}>
-              {t('shoppingTitle')}
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              {t('shoppingSubtitle')}
-            </Text>
+          <View style={styles.headerRow}>
+            <View style={styles.header}>
+              <Text
+                style={[
+                  styles.title,
+                  { color: colors.text, fontFamily: fonts.displayBold },
+                ]}
+              >
+                {t('shoppingTitle')}
+              </Text>
+              <Text
+                style={[
+                  styles.subtitle,
+                  { color: colors.textSecondary, fontFamily: fonts.medium },
+                ]}
+              >
+                {t('shoppingSubtitle')}
+              </Text>
+            </View>
+            <OkiMascot
+              size={54}
+              mood="happy"
+              showBadge
+              badgeColor={colors.primary}
+            />
           </View>
 
           {/* Aggiunta rapida articolo */}
@@ -379,14 +421,22 @@ export default function ShoppingListScreen() {
                   {
                     color: colors.text,
                     backgroundColor: colors.background,
-                    borderColor: colors.border,
+                    borderColor: colors.borderStrong,
+                    fontFamily: fonts.medium,
                   },
                 ]}
               />
               <Pressable
                 onPress={handleAddItem}
                 accessibilityRole="button"
-                style={[styles.addBtn, { backgroundColor: colors.primary }]}
+                accessibilityLabel={t('addButton')}
+                style={[
+                  styles.addBtn,
+                  {
+                    backgroundColor: colors.primary,
+                    borderColor: colors.primaryPressed,
+                  },
+                ]}
               >
                 <Ionicons name="add" size={22} color={colors.onPrimary} />
               </Pressable>
@@ -395,8 +445,14 @@ export default function ShoppingListScreen() {
 
           {/* Lista articoli */}
           {items.length === 0 ? (
-            <BentoCard>
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            <BentoCard style={styles.emptyCard}>
+              <OkiMascot size={74} mood="happy" />
+              <Text
+                style={[
+                  styles.emptyText,
+                  { color: colors.textSecondary, fontFamily: fonts.medium },
+                ]}
+              >
                 {t('shoppingEmpty')}
               </Text>
             </BentoCard>
@@ -404,7 +460,12 @@ export default function ShoppingListScreen() {
             <>
               {toBuyItems.length > 0 ? (
                 <BentoCard style={styles.sectionCard}>
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                  <Text
+                    style={[
+                      styles.sectionTitle,
+                      { color: colors.text, fontFamily: fonts.display },
+                    ]}
+                  >
                     {t('shoppingToBuySection')} ({toBuyItems.length})
                   </Text>
                   <View style={styles.list}>
@@ -416,7 +477,12 @@ export default function ShoppingListScreen() {
               {checkedItems.length > 0 ? (
                 <BentoCard style={styles.sectionCard}>
                   <View style={styles.sectionHeaderRow}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                    <Text
+                      style={[
+                        styles.sectionTitle,
+                        { color: colors.text, fontFamily: fonts.display },
+                      ]}
+                    >
                       {t('shoppingCheckedSection')} ({checkedItems.length})
                     </Text>
                     <Pressable
@@ -430,7 +496,7 @@ export default function ShoppingListScreen() {
                       <Text
                         style={[
                           styles.clearBtnText,
-                          { color: colors.dangerText },
+                          { color: colors.dangerText, fontFamily: fonts.bold },
                         ]}
                       >
                         {t('shoppingClearChecked')}
@@ -453,11 +519,21 @@ export default function ShoppingListScreen() {
                 size={20}
                 color={colors.primary}
               />
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.text, fontFamily: fonts.display },
+                ]}
+              >
                 {t('shoppingSyncTitle')}
               </Text>
             </View>
-            <Text style={[styles.syncSubtitle, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.syncSubtitle,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
+            >
               {t('shoppingSyncSubtitle')}
             </Text>
 
@@ -477,7 +553,8 @@ export default function ShoppingListScreen() {
                   {
                     color: colors.text,
                     backgroundColor: colors.background,
-                    borderColor: syncError ? colors.danger : colors.border,
+                    borderColor: syncError ? colors.danger : colors.borderStrong,
+                    fontFamily: fonts.bold,
                   },
                 ]}
               />
@@ -488,12 +565,15 @@ export default function ShoppingListScreen() {
                   styles.secondaryPill,
                   {
                     backgroundColor: colors.primarySoft,
-                    borderColor: colors.border,
+                    borderColor: colors.borderStrong,
                   },
                 ]}
               >
                 <Text
-                  style={[styles.secondaryPillText, { color: colors.primary }]}
+                  style={[
+                    styles.secondaryPillText,
+                    { color: colors.primary, fontFamily: fonts.bold },
+                  ]}
                 >
                   {t('shoppingSyncGenerate')}
                 </Text>
@@ -509,6 +589,7 @@ export default function ShoppingListScreen() {
                   styles.syncPrimaryBtn,
                   {
                     backgroundColor: colors.primary,
+                    borderColor: colors.primaryPressed,
                     opacity: syncStatus === 'syncing' ? 0.65 : 1,
                   },
                 ]}
@@ -525,7 +606,7 @@ export default function ShoppingListScreen() {
                 <Text
                   style={[
                     styles.syncPrimaryBtnText,
-                    { color: colors.onPrimary },
+                    { color: colors.onPrimary, fontFamily: fonts.bold },
                   ]}
                 >
                   {t('shoppingSyncSaveAndSync')}
@@ -540,14 +621,14 @@ export default function ShoppingListScreen() {
                     styles.secondaryPill,
                     {
                       backgroundColor: colors.background,
-                      borderColor: colors.border,
+                      borderColor: colors.borderStrong,
                     },
                   ]}
                 >
                   <Text
                     style={[
                       styles.secondaryPillText,
-                      { color: colors.textSecondary },
+                      { color: colors.textSecondary, fontFamily: fonts.bold },
                     ]}
                   >
                     {t('shoppingSyncDisconnect')}
@@ -557,19 +638,39 @@ export default function ShoppingListScreen() {
             </View>
 
             {syncError ? (
-              <Text style={[styles.syncFeedback, { color: colors.danger }]}>
+              <Text
+                style={[
+                  styles.syncFeedback,
+                  { color: colors.danger, fontFamily: fonts.semiBold },
+                ]}
+              >
                 {syncError}
               </Text>
             ) : syncStatus === 'synced' ? (
-              <Text style={[styles.syncFeedback, { color: colors.safeText }]}>
+              <Text
+                style={[
+                  styles.syncFeedback,
+                  { color: colors.safeText, fontFamily: fonts.semiBold },
+                ]}
+              >
                 {t('shoppingSyncStatusSynced')}
               </Text>
             ) : syncStatus === 'unconfigured' ? (
-              <Text style={[styles.syncFeedback, { color: colors.textMuted }]}>
+              <Text
+                style={[
+                  styles.syncFeedback,
+                  { color: colors.textMuted, fontFamily: fonts.medium },
+                ]}
+              >
                 {t('shoppingSyncStatusUnconfigured')}
               </Text>
             ) : syncStatus === 'error' ? (
-              <Text style={[styles.syncFeedback, { color: colors.danger }]}>
+              <Text
+                style={[
+                  styles.syncFeedback,
+                  { color: colors.danger, fontFamily: fonts.semiBold },
+                ]}
+              >
                 {t('shoppingSyncStatusError')}
               </Text>
             ) : null}
@@ -601,15 +702,21 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 15,
-    fontWeight: '600',
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
   },
   header: {
+    flex: 1,
     gap: spacing.xs,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: -0.4,
+    fontSize: 27,
+    lineHeight: 33,
+    letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: 14,
@@ -626,7 +733,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 46,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     paddingHorizontal: spacing.md,
     fontSize: 15,
   },
@@ -634,12 +741,20 @@ const styles = StyleSheet.create({
     width: 48,
     height: 46,
     borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  emptyCard: {
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.xl,
+  },
   emptyText: {
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 21,
+    textAlign: 'center',
   },
   sectionCard: {
     gap: spacing.md,
@@ -651,8 +766,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
   },
   clearBtn: {
     paddingVertical: 6,
@@ -661,7 +775,6 @@ const styles = StyleSheet.create({
   },
   clearBtnText: {
     fontSize: 12,
-    fontWeight: '700',
   },
   list: {
     gap: spacing.sm,
@@ -672,7 +785,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
   },
   checkWrap: {
     padding: 2,
@@ -683,17 +797,11 @@ const styles = StyleSheet.create({
   },
   itemName: {
     fontSize: 15,
-    fontWeight: '600',
   },
   verdictInline: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-  },
-  verdictDot: {
-    width: 8,
-    height: 8,
-    borderRadius: radius.full,
   },
   verdictInlineText: {
     fontSize: 12,
@@ -719,13 +827,13 @@ const styles = StyleSheet.create({
     minHeight: 46,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryPillText: {
     fontSize: 13,
-    fontWeight: '700',
   },
   syncActionsRow: {
     flexDirection: 'row',
@@ -733,8 +841,10 @@ const styles = StyleSheet.create({
   },
   syncPrimaryBtn: {
     flex: 1,
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -743,11 +853,9 @@ const styles = StyleSheet.create({
   },
   syncPrimaryBtnText: {
     fontSize: 14,
-    fontWeight: '700',
   },
   syncFeedback: {
     fontSize: 12,
     lineHeight: 18,
-    fontWeight: '600',
   },
 });

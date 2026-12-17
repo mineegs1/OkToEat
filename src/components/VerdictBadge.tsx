@@ -19,7 +19,7 @@ const ICONS: Record<VerdictLevel, React.ComponentProps<typeof Ionicons>['name']>
 };
 
 export function VerdictBadge({ level, label }: VerdictBadgeProps) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
 
   const palette = {
     danger: {
@@ -56,7 +56,14 @@ export function VerdictBadge({ level, label }: VerdictBadgeProps) {
       ]}
     >
       <Ionicons name={ICONS[level]} size={20} color={palette.icon} />
-      <Text style={[styles.label, { color: palette.text }]}>{label}</Text>
+      <Text
+        style={[
+          styles.label,
+          { color: palette.text, fontFamily: fonts.bold },
+        ]}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
@@ -69,11 +76,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
   },
   label: {
     fontSize: 15,
-    fontWeight: '600',
+    lineHeight: 20,
     flexShrink: 1,
   },
 });

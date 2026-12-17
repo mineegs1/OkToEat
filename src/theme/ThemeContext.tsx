@@ -1,13 +1,21 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useColorScheme } from 'react-native';
 
 import {
-    darkColors,
-    lightColors,
-    type ResolvedTheme,
-    type ThemeColors,
-    type ThemePreference,
+  darkColors,
+  fonts,
+  lightColors,
+  type ResolvedTheme,
+  type ThemeColors,
+  type ThemeFonts,
+  type ThemePreference,
 } from './tokens';
 
 const THEME_STORAGE_KEY = '@oktoeat/theme_preference';
@@ -16,6 +24,7 @@ interface ThemeContextValue {
   preference: ThemePreference;
   resolvedTheme: ResolvedTheme;
   colors: ThemeColors;
+  fonts: ThemeFonts;
   isDark: boolean;
   setPreference: (next: ThemePreference) => void;
 }
@@ -49,20 +58,27 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resolvedTheme: ResolvedTheme =
-    preference === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : preference;
+    preference === 'system'
+      ? systemScheme === 'dark'
+        ? 'dark'
+        : 'light'
+      : preference;
 
   const value = useMemo<ThemeContextValue>(
     () => ({
       preference,
       resolvedTheme,
       colors: resolvedTheme === 'dark' ? darkColors : lightColors,
+      fonts,
       isDark: resolvedTheme === 'dark',
       setPreference,
     }),
     [preference, resolvedTheme]
   );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  );
 }
 
 export function useTheme(): ThemeContextValue {

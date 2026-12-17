@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
+import { OkiMascot } from '@/components/OkiMascot';
 import { TactileButton } from '@/components/TactileButton';
 import {
   deleteCachedProduct,
@@ -38,7 +39,7 @@ type CatalogFilter = 'all' | 'favorites' | 'history' | 'ocr' | 'off';
 
 export default function PersonalCatalogScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { language, t } = useLanguage();
   const { profiles } = useFamily();
 
@@ -231,18 +232,41 @@ export default function PersonalCatalogScreen() {
           style={styles.backRow}
         >
           <Ionicons name="chevron-back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>
+          <Text
+            style={[
+              styles.backText,
+              { color: colors.primary, fontFamily: fonts.bold },
+            ]}
+          >
             {t('backButton')}
           </Text>
         </Pressable>
 
-        <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>
-            {t('catalogTitle')}
-          </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {t('catalogSubtitle')}
-          </Text>
+        <View style={styles.headerRow}>
+          <View style={styles.header}>
+            <Text
+              style={[
+                styles.title,
+                { color: colors.text, fontFamily: fonts.displayBold },
+              ]}
+            >
+              {t('catalogTitle')}
+            </Text>
+            <Text
+              style={[
+                styles.subtitle,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
+            >
+              {t('catalogSubtitle')}
+            </Text>
+          </View>
+          <OkiMascot
+            size={54}
+            mood="inspect"
+            showBadge
+            badgeColor={colors.primary}
+          />
         </View>
 
         {/* Barra di ricerca */}
@@ -252,6 +276,7 @@ export default function PersonalCatalogScreen() {
             {
               backgroundColor: colors.surface,
               borderColor: colors.border,
+              borderBottomColor: colors.borderStrong,
             },
           ]}
         >
@@ -262,13 +287,17 @@ export default function PersonalCatalogScreen() {
             placeholder={t('catalogSearchPlaceholder')}
             placeholderTextColor={colors.textMuted}
             returnKeyType="search"
-            style={[styles.searchInput, { color: colors.text }]}
+            style={[
+              styles.searchInput,
+              { color: colors.text, fontFamily: fonts.medium },
+            ]}
           />
           {searchQuery.length > 0 ? (
             <Pressable
               onPress={() => setSearchQuery('')}
               hitSlop={8}
               accessibilityRole="button"
+              accessibilityLabel={t('cancelButton')}
             >
               <Ionicons
                 name="close-circle"
@@ -303,6 +332,9 @@ export default function PersonalCatalogScreen() {
                       ? colors.primarySoft
                       : colors.surface,
                     borderColor: selected ? colors.primary : colors.border,
+                    borderBottomColor: selected
+                      ? colors.primary
+                      : colors.borderStrong,
                   },
                 ]}
               >
@@ -311,7 +343,7 @@ export default function PersonalCatalogScreen() {
                     styles.filterPillText,
                     {
                       color: selected ? colors.primary : colors.textSecondary,
-                      fontWeight: selected ? '700' : '500',
+                      fontFamily: selected ? fonts.bold : fonts.medium,
                     },
                   ]}
                 >
@@ -324,8 +356,14 @@ export default function PersonalCatalogScreen() {
 
         {/* Lista prodotti */}
         {filteredProducts.length === 0 ? (
-          <BentoCard>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+          <BentoCard style={styles.emptyCard}>
+            <OkiMascot size={74} mood="inspect" />
+            <Text
+              style={[
+                styles.emptyText,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
+            >
               {emptyMessage}
             </Text>
           </BentoCard>
@@ -350,6 +388,11 @@ export default function PersonalCatalogScreen() {
                       pathname: '/product',
                       params: { barcode: item.barcode },
                     })
+                  }
+                  accessibilityLabel={
+                    verdictStyle
+                      ? `${item.name}, ${verdictStyle.label}`
+                      : item.name
                   }
                   style={styles.productCard}
                 >
@@ -391,7 +434,10 @@ export default function PersonalCatalogScreen() {
                     <View style={styles.cardInfo}>
                       <View style={styles.nameRow}>
                         <Text
-                          style={[styles.productName, { color: colors.text }]}
+                          style={[
+                            styles.productName,
+                            { color: colors.text, fontFamily: fonts.bold },
+                          ]}
                           numberOfLines={2}
                         >
                           {item.name}
@@ -409,7 +455,10 @@ export default function PersonalCatalogScreen() {
                         <Text
                           style={[
                             styles.productBrand,
-                            { color: colors.textSecondary },
+                            {
+                              color: colors.textSecondary,
+                              fontFamily: fonts.medium,
+                            },
                           ]}
                           numberOfLines={1}
                         >
@@ -419,7 +468,7 @@ export default function PersonalCatalogScreen() {
                         <Text
                           style={[
                             styles.productBrand,
-                            { color: colors.textMuted },
+                            { color: colors.textMuted, fontFamily: fonts.medium },
                           ]}
                           numberOfLines={1}
                         >
@@ -434,7 +483,7 @@ export default function PersonalCatalogScreen() {
                             {
                               backgroundColor: isOcr
                                 ? colors.primarySoft
-                                : colors.background,
+                                : colors.accentSoft,
                             },
                           ]}
                         >
@@ -445,9 +494,7 @@ export default function PersonalCatalogScreen() {
                                 : 'cloud-offline-outline'
                             }
                             size={12}
-                            color={
-                              isOcr ? colors.primary : colors.textSecondary
-                            }
+                            color={isOcr ? colors.primary : colors.accent}
                           />
                           <Text
                             style={[
@@ -455,7 +502,8 @@ export default function PersonalCatalogScreen() {
                               {
                                 color: isOcr
                                   ? colors.primary
-                                  : colors.textSecondary,
+                                  : colors.accentText,
+                                fontFamily: fonts.semiBold,
                               },
                             ]}
                           >
@@ -480,7 +528,10 @@ export default function PersonalCatalogScreen() {
                             <Text
                               style={[
                                 styles.verdictBadgeText,
-                                { color: verdictStyle.text },
+                                {
+                                  color: verdictStyle.text,
+                                  fontFamily: fonts.bold,
+                                },
                               ]}
                             >
                               {verdictStyle.label}
@@ -548,15 +599,21 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 15,
-    fontWeight: '600',
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
   },
   header: {
+    flex: 1,
     gap: spacing.xs,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: -0.4,
+    fontSize: 27,
+    lineHeight: 33,
+    letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: 14,
@@ -566,9 +623,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     paddingHorizontal: spacing.md,
   },
   searchInput: {
@@ -581,19 +639,26 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   filterPill: {
-    minHeight: 38,
+    minHeight: 40,
     paddingHorizontal: 14,
     borderRadius: radius.full,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },
   filterPillText: {
     fontSize: 13,
   },
+  emptyCard: {
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.xl,
+  },
   emptyText: {
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 21,
+    textAlign: 'center',
   },
   list: {
     gap: spacing.sm,
@@ -632,7 +697,6 @@ const styles = StyleSheet.create({
   productName: {
     flex: 1,
     fontSize: 15,
-    fontWeight: '700',
   },
   productBrand: {
     fontSize: 12,
@@ -653,7 +717,6 @@ const styles = StyleSheet.create({
   },
   sourceBadgeText: {
     fontSize: 11,
-    fontWeight: '600',
   },
   verdictBadge: {
     flexDirection: 'row',
@@ -665,7 +728,6 @@ const styles = StyleSheet.create({
   },
   verdictBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
   },
   deleteBtn: {
     padding: 6,

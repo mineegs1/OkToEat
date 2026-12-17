@@ -2,35 +2,35 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useState } from 'react';
 import {
-    Alert,
-    Pressable,
-    StyleSheet,
-    Switch,
-    Text,
-    TextInput,
-    View,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 
 import { BentoCard } from '@/components/BentoCard';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { TactileButton } from '@/components/TactileButton';
 import {
-    ALLERGENS_CATALOG,
-    AVATAR_COLORS,
-    getAllergenDisplayName,
+  ALLERGENS_CATALOG,
+  AVATAR_COLORS,
+  getAllergenDisplayName,
 } from '@/data/allergensCatalog';
 import { useLanguage } from '@/i18n/LanguageContext';
 import {
-    pickAndCompressLocalImage,
-    type ImageSourceMode,
+  pickAndCompressLocalImage,
+  type ImageSourceMode,
 } from '@/services/imageStorageService';
 import { createLocalId } from '@/store/FamilyContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
 import {
-    type AllergenSeverity,
-    type CatalogAllergen,
-    type ProfileAllergen,
+  type AllergenSeverity,
+  type CatalogAllergen,
+  type ProfileAllergen,
 } from '@/types/profile';
 
 export interface ProfileFormSubmitValues {
@@ -72,7 +72,7 @@ export function ProfileForm({
   onDelete,
   onDirtyChange,
 }: ProfileFormProps) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { language, t } = useLanguage();
 
   const [name, setName] = useState(initialName);
@@ -325,7 +325,7 @@ export function ProfileForm({
               avatarColor={avatarColor}
               avatarUri={avatarUri}
               size={64}
-              borderColor={colors.border}
+              borderColor={colors.borderStrong}
             />
             <View
               style={[
@@ -336,12 +336,17 @@ export function ProfileForm({
                 },
               ]}
             >
-              <Ionicons name="camera" size={13} color="#FFFFFF" />
+              <Ionicons name="camera" size={13} color={colors.onPrimary} />
             </View>
           </Pressable>
 
           <View style={styles.nameFieldWrap}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.label,
+                { color: colors.textSecondary, fontFamily: fonts.semiBold },
+              ]}
+            >
               {t('profileNameLabel')}
             </Text>
             <TextInput
@@ -359,7 +364,8 @@ export function ProfileForm({
                 {
                   color: colors.text,
                   backgroundColor: colors.background,
-                  borderColor: nameError ? colors.danger : colors.border,
+                  borderColor: nameError ? colors.danger : colors.borderStrong,
+                  fontFamily: fonts.semiBold,
                 },
               ]}
             />
@@ -374,12 +380,17 @@ export function ProfileForm({
               styles.photoPillBtn,
               {
                 backgroundColor: colors.primarySoft,
-                borderColor: colors.border,
+                borderColor: colors.borderStrong,
               },
             ]}
           >
             <Ionicons name="image-outline" size={16} color={colors.primary} />
-            <Text style={[styles.photoPillText, { color: colors.primary }]}>
+            <Text
+              style={[
+                styles.photoPillText,
+                { color: colors.primary, fontFamily: fonts.bold },
+              ]}
+            >
               {avatarUri
                 ? t('profilePhotoButtonChange')
                 : t('profilePhotoButtonAdd')}
@@ -403,7 +414,10 @@ export function ProfileForm({
             >
               <Ionicons name="trash-outline" size={15} color={colors.danger} />
               <Text
-                style={[styles.photoPillText, { color: colors.dangerText }]}
+                style={[
+                  styles.photoPillText,
+                  { color: colors.dangerText, fontFamily: fonts.bold },
+                ]}
               >
                 {t('photoRemove')}
               </Text>
@@ -412,12 +426,22 @@ export function ProfileForm({
         </View>
 
         {nameError ? (
-          <Text style={[styles.errorText, { color: colors.danger }]}>
+          <Text
+            style={[
+              styles.errorText,
+              { color: colors.danger, fontFamily: fonts.semiBold },
+            ]}
+          >
             {nameError}
           </Text>
         ) : null}
 
-        <Text style={[styles.label, { color: colors.textSecondary }]}>
+        <Text
+          style={[
+            styles.label,
+            { color: colors.textSecondary, fontFamily: fonts.semiBold },
+          ]}
+        >
           {t('profileAvatarLabel')}
         </Text>
         <View style={styles.colorsRow}>
@@ -454,10 +478,20 @@ export function ProfileForm({
       {/* Catalogo 14 allergeni UE + Lattosio */}
       <BentoCard style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { color: colors.text, fontFamily: fonts.display },
+            ]}
+          >
             {t('euAllergensTitle')}
           </Text>
-          <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              styles.sectionSubtitle,
+              { color: colors.textSecondary, fontFamily: fonts.medium },
+            ]}
+          >
             {t('euAllergensSubtitle')}
           </Text>
         </View>
@@ -478,6 +512,9 @@ export function ProfileForm({
                       ? colors.primarySoft
                       : colors.background,
                     borderColor: selected ? colors.primary : colors.border,
+                    borderBottomColor: selected
+                      ? colors.primary
+                      : colors.borderStrong,
                   },
                 ]}
               >
@@ -491,7 +528,7 @@ export function ProfileForm({
                     styles.chipText,
                     {
                       color: selected ? colors.primary : colors.text,
-                      fontWeight: selected ? '700' : '500',
+                      fontFamily: selected ? fonts.bold : fonts.medium,
                     },
                   ]}
                 >
@@ -505,7 +542,12 @@ export function ProfileForm({
 
       {/* Voce personalizzata */}
       <BentoCard style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            { color: colors.text, fontFamily: fonts.display },
+          ]}
+        >
           {t('customAllergensTitle')}
         </Text>
         <View style={styles.customRow}>
@@ -525,22 +567,39 @@ export function ProfileForm({
               {
                 color: colors.text,
                 backgroundColor: colors.background,
-                borderColor: customError ? colors.danger : colors.border,
+                borderColor: customError ? colors.danger : colors.borderStrong,
+                fontFamily: fonts.medium,
               },
             ]}
           />
           <Pressable
             onPress={handleAddCustom}
             accessibilityRole="button"
-            style={[styles.addButton, { backgroundColor: colors.primary }]}
+            style={[
+              styles.addButton,
+              {
+                backgroundColor: colors.primary,
+                borderColor: colors.primaryPressed,
+              },
+            ]}
           >
-            <Text style={[styles.addButtonText, { color: colors.onPrimary }]}>
+            <Text
+              style={[
+                styles.addButtonText,
+                { color: colors.onPrimary, fontFamily: fonts.bold },
+              ]}
+            >
               {t('addButton')}
             </Text>
           </Pressable>
         </View>
         {customError ? (
-          <Text style={[styles.errorText, { color: colors.danger }]}>
+          <Text
+            style={[
+              styles.errorText,
+              { color: colors.danger, fontFamily: fonts.semiBold },
+            ]}
+          >
             {customError}
           </Text>
         ) : null}
@@ -548,12 +607,22 @@ export function ProfileForm({
 
       {/* Gravità e tracce per ogni allergene selezionato */}
       <BentoCard style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            { color: colors.text, fontFamily: fonts.display },
+          ]}
+        >
           {t('selectedAllergensTitle')} ({allergens.length})
         </Text>
 
         {allergens.length === 0 ? (
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              styles.emptyText,
+              { color: colors.textSecondary, fontFamily: fonts.medium },
+            ]}
+          >
             {t('selectedAllergensEmpty')}
           </Text>
         ) : (
@@ -566,11 +635,17 @@ export function ProfileForm({
                   {
                     backgroundColor: colors.surfaceElevated,
                     borderColor: colors.border,
+                    borderBottomColor: colors.borderStrong,
                   },
                 ]}
               >
                 <View style={styles.selectedHeader}>
-                  <Text style={[styles.selectedName, { color: colors.text }]}>
+                  <Text
+                    style={[
+                      styles.selectedName,
+                      { color: colors.text, fontFamily: fonts.bold },
+                    ]}
+                  >
                     {getAllergenDisplayName(item, language)}
                   </Text>
                   <Pressable
@@ -627,7 +702,7 @@ export function ProfileForm({
                             styles.severityText,
                             {
                               color: active ? activeText : colors.textSecondary,
-                              fontWeight: active ? '700' : '500',
+                              fontFamily: active ? fonts.bold : fonts.medium,
                             },
                           ]}
                         >
@@ -640,11 +715,19 @@ export function ProfileForm({
 
                 <View style={styles.tracesRow}>
                   <View style={styles.tracesTextWrap}>
-                    <Text style={[styles.tracesLabel, { color: colors.text }]}>
+                    <Text
+                      style={[
+                        styles.tracesLabel,
+                        { color: colors.text, fontFamily: fonts.semiBold },
+                      ]}
+                    >
                       {t('avoidTracesLabel')}
                     </Text>
                     <Text
-                      style={[styles.tracesHint, { color: colors.textMuted }]}
+                      style={[
+                        styles.tracesHint,
+                        { color: colors.textMuted, fontFamily: fonts.regular },
+                      ]}
                     >
                       {t('avoidTracesHint')}
                     </Text>
@@ -685,7 +768,12 @@ export function ProfileForm({
           ]}
         >
           <Ionicons name="trash-outline" size={18} color={colors.danger} />
-          <Text style={[styles.deleteButtonText, { color: colors.dangerText }]}>
+          <Text
+            style={[
+              styles.deleteButtonText,
+              { color: colors.dangerText, fontFamily: fonts.bold },
+            ]}
+          >
             {t('deleteProfileButton')}
           </Text>
         </Pressable>
@@ -705,8 +793,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
   },
   sectionSubtitle: {
     fontSize: 13,
@@ -747,26 +834,23 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: radius.full,
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   photoPillText: {
     fontSize: 13,
-    fontWeight: '700',
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
   },
   input: {
     minHeight: 46,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     paddingHorizontal: spacing.md,
     fontSize: 15,
   },
   errorText: {
     fontSize: 13,
-    fontWeight: '600',
   },
   colorsRow: {
     flexDirection: 'row',
@@ -792,7 +876,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: radius.full,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
   },
   chipText: {
     fontSize: 14,
@@ -808,12 +893,13 @@ const styles = StyleSheet.create({
     minHeight: 46,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addButtonText: {
     fontSize: 14,
-    fontWeight: '700',
   },
   emptyText: {
     fontSize: 14,
@@ -824,7 +910,8 @@ const styles = StyleSheet.create({
   },
   selectedItem: {
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     padding: spacing.md,
     gap: spacing.md,
   },
@@ -836,7 +923,6 @@ const styles = StyleSheet.create({
   },
   selectedName: {
     fontSize: 15,
-    fontWeight: '700',
     flex: 1,
   },
   severityRow: {
@@ -869,7 +955,6 @@ const styles = StyleSheet.create({
   },
   tracesLabel: {
     fontSize: 14,
-    fontWeight: '600',
   },
   tracesHint: {
     fontSize: 12,
@@ -878,7 +963,8 @@ const styles = StyleSheet.create({
   deleteButton: {
     minHeight: 50,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -886,6 +972,5 @@ const styles = StyleSheet.create({
   },
   deleteButtonText: {
     fontSize: 15,
-    fontWeight: '700',
   },
 });

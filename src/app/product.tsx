@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
 import { FamilyVerdictSection } from '@/components/FamilyVerdictSection';
+import { OkiMascot } from '@/components/OkiMascot';
 import { SafeAlternativesSection } from '@/components/SafeAlternativesSection';
 import { TactileButton } from '@/components/TactileButton';
 import { VerdictBadge } from '@/components/VerdictBadge';
@@ -43,7 +44,7 @@ export default function ProductScreen() {
   const params = useLocalSearchParams<{ barcode?: string }>();
   const barcode = typeof params.barcode === 'string' ? params.barcode : '';
 
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { language, t } = useLanguage();
   const { profiles } = useFamily();
 
@@ -194,7 +195,12 @@ export default function ProductScreen() {
             style={styles.backRow}
           >
             <Ionicons name="chevron-back" size={20} color={colors.primary} />
-            <Text style={[styles.backText, { color: colors.primary }]}>
+            <Text
+              style={[
+                styles.backText,
+                { color: colors.primary, fontFamily: fonts.bold },
+              ]}
+            >
               {t('backButton')}
             </Text>
           </Pressable>
@@ -211,11 +217,17 @@ export default function ProductScreen() {
                 {
                   backgroundColor: colors.surface,
                   borderColor: colors.border,
+                  borderBottomColor: colors.borderStrong,
                 },
               ]}
             >
               <Ionicons name="refresh" size={16} color={colors.primary} />
-              <Text style={[styles.refreshText, { color: colors.primary }]}>
+              <Text
+                style={[
+                  styles.refreshText,
+                  { color: colors.primary, fontFamily: fonts.bold },
+                ]}
+              >
                 {t('productRefreshButton')}
               </Text>
             </Pressable>
@@ -223,12 +235,23 @@ export default function ProductScreen() {
         </View>
 
         {isLoading ? (
-          <BentoCard style={styles.stateCard}>
+          <BentoCard style={styles.loadingCard}>
+            <OkiMascot size={78} mood="inspect" />
             <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={[styles.stateBody, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.loadingText,
+                { color: colors.textSecondary, fontFamily: fonts.semiBold },
+              ]}
+            >
               {t('productLoading')}
             </Text>
-            <Text style={[styles.barcodeCode, { color: colors.textMuted }]}>
+            <Text
+              style={[
+                styles.barcodeCode,
+                { color: colors.textMuted, fontFamily: fonts.medium },
+              ]}
+            >
               {barcode}
             </Text>
           </BentoCard>
@@ -253,13 +276,13 @@ export default function ProductScreen() {
             const isOcrSource = product.source === 'ocr_manual';
             const isCacheSource = product.source === 'cache';
             const sourcePillBg = isCacheSource
-              ? colors.safeSoft
+              ? colors.accentSoft
               : colors.primarySoft;
             const sourcePillColor = isCacheSource
-              ? colors.safe
+              ? colors.accent
               : colors.primary;
             const sourcePillTextColor = isCacheSource
-              ? colors.safeText
+              ? colors.accentText
               : colors.primary;
             const sourcePillIcon: React.ComponentProps<typeof Ionicons>['name'] =
               isOcrSource
@@ -305,7 +328,7 @@ export default function ProductScreen() {
                       <Text
                         style={[
                           styles.ocrTopBannerTitle,
-                          { color: colors.primary },
+                          { color: colors.primary, fontFamily: fonts.bold },
                         ]}
                       >
                         {t('productOcrBannerTitle')}
@@ -313,7 +336,10 @@ export default function ProductScreen() {
                       <Text
                         style={[
                           styles.ocrTopBannerSubtitle,
-                          { color: colors.textSecondary },
+                          {
+                            color: colors.textSecondary,
+                            fontFamily: fonts.medium,
+                          },
                         ]}
                       >
                         {t('productOcrBannerSubtitle')}
@@ -347,7 +373,10 @@ export default function ProductScreen() {
                       <Text
                         style={[
                           styles.sourcePillText,
-                          { color: sourcePillTextColor },
+                          {
+                            color: sourcePillTextColor,
+                            fontFamily: fonts.bold,
+                          },
                         ]}
                       >
                         {sourcePillLabel}
@@ -392,7 +421,10 @@ export default function ProductScreen() {
 
                     <View style={styles.productMeta}>
                       <Text
-                        style={[styles.productName, { color: colors.text }]}
+                        style={[
+                          styles.productName,
+                          { color: colors.text, fontFamily: fonts.displayBold },
+                        ]}
                       >
                         {product.name}
                       </Text>
@@ -400,7 +432,10 @@ export default function ProductScreen() {
                         <Text
                           style={[
                             styles.productBrand,
-                            { color: colors.textSecondary },
+                            {
+                              color: colors.textSecondary,
+                              fontFamily: fonts.semiBold,
+                            },
                           ]}
                         >
                           {product.brand}
@@ -411,7 +446,7 @@ export default function ProductScreen() {
                         <Text
                           style={[
                             styles.barcodeLabel,
-                            { color: colors.textMuted },
+                            { color: colors.textMuted, fontFamily: fonts.medium },
                           ]}
                         >
                           {t('productBarcodeLabel')}: {product.barcode}
@@ -435,6 +470,9 @@ export default function ProductScreen() {
                           borderColor: isFavorite
                             ? colors.dangerBorder
                             : colors.border,
+                          borderBottomColor: isFavorite
+                            ? colors.dangerBorder
+                            : colors.borderStrong,
                         },
                       ]}
                     >
@@ -450,6 +488,7 @@ export default function ProductScreen() {
                             color: isFavorite
                               ? colors.dangerText
                               : colors.text,
+                            fontFamily: fonts.bold,
                           },
                         ]}
                         numberOfLines={1}
@@ -475,17 +514,16 @@ export default function ProductScreen() {
                           borderColor: isInShoppingList
                             ? colors.safeBorder
                             : colors.border,
+                          borderBottomColor: isInShoppingList
+                            ? colors.safeBorder
+                            : colors.borderStrong,
                         },
                       ]}
                     >
                       <Ionicons
-                        name={
-                          isInShoppingList ? 'cart' : 'cart-outline'
-                        }
+                        name={isInShoppingList ? 'cart' : 'cart-outline'}
                         size={18}
-                        color={
-                          isInShoppingList ? colors.safe : colors.primary
-                        }
+                        color={isInShoppingList ? colors.safe : colors.primary}
                       />
                       <Text
                         style={[
@@ -494,6 +532,7 @@ export default function ProductScreen() {
                             color: isInShoppingList
                               ? colors.safeText
                               : colors.primary,
+                            fontFamily: fonts.bold,
                           },
                         ]}
                         numberOfLines={1}
@@ -523,7 +562,10 @@ export default function ProductScreen() {
                       <Text
                         style={[
                           styles.noticeText,
-                          { color: colors.warningText },
+                          {
+                            color: colors.warningText,
+                            fontFamily: fonts.semiBold,
+                          },
                         ]}
                       >
                         {t('productOfflineFallback')}
@@ -549,7 +591,12 @@ export default function ProductScreen() {
                 {/* 4. Lista Ingredienti + accesso OCR */}
                 <BentoCard style={styles.sectionCard}>
                   <View style={styles.ingredientsHeaderRow}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                    <Text
+                      style={[
+                        styles.sectionTitle,
+                        { color: colors.text, fontFamily: fonts.display },
+                      ]}
+                    >
                       {t('productIngredientsTitle')}
                     </Text>
                     {showOriginalLangBadge ? (
@@ -565,7 +612,7 @@ export default function ProductScreen() {
                         <Text
                           style={[
                             styles.langBadgeText,
-                            { color: colors.textMuted },
+                            { color: colors.textMuted, fontFamily: fonts.semiBold },
                           ]}
                         >
                           {originalLangLabel}
@@ -579,7 +626,10 @@ export default function ProductScreen() {
                       <Text
                         style={[
                           styles.ingredientsText,
-                          { color: colors.textSecondary },
+                          {
+                            color: colors.textSecondary,
+                            fontFamily: fonts.regular,
+                          },
                         ]}
                       >
                         {ingredientsText}
@@ -598,6 +648,7 @@ export default function ProductScreen() {
                           {
                             backgroundColor: colors.background,
                             borderColor: colors.border,
+                            borderBottomColor: colors.borderStrong,
                           },
                         ]}
                       >
@@ -609,7 +660,7 @@ export default function ProductScreen() {
                         <Text
                           style={[
                             styles.inlineOcrBtnText,
-                            { color: colors.primary },
+                            { color: colors.primary, fontFamily: fonts.bold },
                           ]}
                         >
                           {t('productOcrEditButton')}
@@ -625,7 +676,10 @@ export default function ProductScreen() {
                       <Text
                         style={[
                           styles.sectionBody,
-                          { color: colors.textSecondary },
+                          {
+                            color: colors.textSecondary,
+                            fontFamily: fonts.medium,
+                          },
                         ]}
                       >
                         {t('productIngredientsMissingBody')}
@@ -648,7 +702,12 @@ export default function ProductScreen() {
                 {/* 5. Tag Allergeni & Tracce tradotti nella lingua dell'app */}
                 {showOffTagsCard ? (
                   <BentoCard style={styles.sectionCard}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                    <Text
+                      style={[
+                        styles.sectionTitle,
+                        { color: colors.text, fontFamily: fonts.display },
+                      ]}
+                    >
                       {t('productAllergensTagsTitle')}
                     </Text>
                     {product.allergensTags.length > 0 ? (
@@ -664,7 +723,10 @@ export default function ProductScreen() {
                             <Text
                               style={[
                                 styles.tagText,
-                                { color: colors.dangerText },
+                                {
+                                  color: colors.dangerText,
+                                  fontFamily: fonts.semiBold,
+                                },
                               ]}
                             >
                               {translateOffTag(tag, language)}
@@ -674,7 +736,10 @@ export default function ProductScreen() {
                       </View>
                     ) : (
                       <Text
-                        style={[styles.mutedText, { color: colors.textMuted }]}
+                        style={[
+                          styles.mutedText,
+                          { color: colors.textMuted, fontFamily: fonts.medium },
+                        ]}
                       >
                         {t('productNoneDeclared')}
                       </Text>
@@ -684,7 +749,7 @@ export default function ProductScreen() {
                       style={[
                         styles.sectionTitle,
                         styles.spacedTitle,
-                        { color: colors.text },
+                        { color: colors.text, fontFamily: fonts.display },
                       ]}
                     >
                       {t('productTracesTagsTitle')}
@@ -702,7 +767,10 @@ export default function ProductScreen() {
                             <Text
                               style={[
                                 styles.tagText,
-                                { color: colors.warningText },
+                                {
+                                  color: colors.warningText,
+                                  fontFamily: fonts.semiBold,
+                                },
                               ]}
                             >
                               {translateOffTag(tag, language)}
@@ -712,7 +780,10 @@ export default function ProductScreen() {
                       </View>
                     ) : (
                       <Text
-                        style={[styles.mutedText, { color: colors.textMuted }]}
+                        style={[
+                          styles.mutedText,
+                          { color: colors.textMuted, fontFamily: fonts.medium },
+                        ]}
                       >
                         {t('productNoneDeclared')}
                       </Text>
@@ -725,7 +796,7 @@ export default function ProductScreen() {
                   <Text
                     style={[
                       styles.attributionText,
-                      { color: colors.textMuted },
+                      { color: colors.textMuted, fontFamily: fonts.regular },
                     ]}
                   >
                     {t('productOffAttribution')}
@@ -736,11 +807,24 @@ export default function ProductScreen() {
           })()
         ) : result?.status === 'not_found' ? (
           <BentoCard style={styles.stateCard}>
+            <View style={styles.stateMascotRow}>
+              <OkiMascot size={70} mood="inspect" />
+            </View>
             <VerdictBadge level="warning" label={t('productNotFoundTitle')} />
-            <Text style={[styles.barcodeCode, { color: colors.textMuted }]}>
+            <Text
+              style={[
+                styles.barcodeCode,
+                { color: colors.textMuted, fontFamily: fonts.semiBold },
+              ]}
+            >
               {t('productBarcodeLabel')}: {result.barcode}
             </Text>
-            <Text style={[styles.stateBody, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.stateBody,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
+            >
               {t('productNotFoundBody')}
             </Text>
             <TactileButton
@@ -754,11 +838,19 @@ export default function ProductScreen() {
           </BentoCard>
         ) : (
           <BentoCard style={styles.stateCard}>
+            <View style={styles.stateMascotRow}>
+              <OkiMascot size={70} mood="careful" />
+            </View>
             <VerdictBadge
               level="warning"
               label={t('productNetworkErrorTitle')}
             />
-            <Text style={[styles.stateBody, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.stateBody,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
+            >
               {t('productNetworkErrorBody')}
             </Text>
             <TactileButton
@@ -776,6 +868,7 @@ export default function ProductScreen() {
                 {
                   backgroundColor: colors.background,
                   borderColor: colors.border,
+                  borderBottomColor: colors.borderStrong,
                 },
               ]}
             >
@@ -785,7 +878,10 @@ export default function ProductScreen() {
                 color={colors.primary}
               />
               <Text
-                style={[styles.inlineOcrBtnText, { color: colors.primary }]}
+                style={[
+                  styles.inlineOcrBtnText,
+                  { color: colors.primary, fontFamily: fonts.bold },
+                ]}
               >
                 {t('ocrTypeManuallyButton')}
               </Text>
@@ -835,7 +931,6 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 15,
-    fontWeight: '600',
   },
   refreshBtn: {
     flexDirection: 'row',
@@ -844,11 +939,11 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: radius.full,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
   },
   refreshText: {
     fontSize: 13,
-    fontWeight: '700',
   },
   ocrTopBanner: {
     flexDirection: 'row',
@@ -857,6 +952,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.lg,
     borderWidth: 1.5,
+    borderBottomWidth: 3,
   },
   ocrTopBannerTextWrap: {
     flex: 1,
@@ -864,15 +960,27 @@ const styles = StyleSheet.create({
   },
   ocrTopBannerTitle: {
     fontSize: 15,
-    fontWeight: '800',
   },
   ocrTopBannerSubtitle: {
     fontSize: 12,
     lineHeight: 17,
   },
+  loadingCard: {
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.xl,
+  },
+  loadingText: {
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
   stateCard: {
     gap: spacing.md,
     alignItems: 'stretch',
+  },
+  stateMascotRow: {
+    alignItems: 'center',
   },
   stateBody: {
     fontSize: 15,
@@ -880,7 +988,6 @@ const styles = StyleSheet.create({
   },
   barcodeCode: {
     fontSize: 13,
-    fontWeight: '600',
   },
   heroCard: {
     gap: spacing.md,
@@ -898,7 +1005,6 @@ const styles = StyleSheet.create({
   },
   sourcePillText: {
     fontSize: 12,
-    fontWeight: '700',
   },
   productHeader: {
     flexDirection: 'row',
@@ -924,12 +1030,11 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   productName: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 21,
+    lineHeight: 26,
   },
   productBrand: {
     fontSize: 14,
-    fontWeight: '600',
   },
   barcodeLabel: {
     fontSize: 12,
@@ -940,9 +1045,10 @@ const styles = StyleSheet.create({
   },
   quickActionBtn: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 46,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -951,7 +1057,6 @@ const styles = StyleSheet.create({
   },
   quickActionText: {
     fontSize: 13,
-    fontWeight: '700',
   },
   noticeBox: {
     flexDirection: 'row',
@@ -965,7 +1070,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: '600',
   },
   sectionCard: {
     gap: spacing.sm,
@@ -985,11 +1089,9 @@ const styles = StyleSheet.create({
   },
   langBadgeText: {
     fontSize: 11,
-    fontWeight: '600',
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
   },
   spacedTitle: {
     marginTop: spacing.sm,
@@ -1007,9 +1109,10 @@ const styles = StyleSheet.create({
   },
   inlineOcrBtn: {
     marginTop: spacing.xs,
-    minHeight: 44,
+    minHeight: 46,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1018,7 +1121,6 @@ const styles = StyleSheet.create({
   },
   inlineOcrBtnText: {
     fontSize: 14,
-    fontWeight: '700',
   },
   tagsWrap: {
     flexDirection: 'row',
@@ -1032,7 +1134,6 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 13,
-    fontWeight: '600',
   },
   mutedText: {
     fontSize: 13,

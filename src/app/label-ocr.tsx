@@ -5,35 +5,36 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
+import { OkiMascot } from '@/components/OkiMascot';
 import { TactileButton } from '@/components/TactileButton';
 import { getCachedProduct, saveCachedProduct } from '@/db/database';
 import { useLanguage } from '@/i18n/LanguageContext';
 import {
-    pickAndCompressLocalImage,
-    type ImageSourceMode,
+  pickAndCompressLocalImage,
+  type ImageSourceMode,
 } from '@/services/imageStorageService';
 import {
-    extractLabelTextFromPhoto,
-    type OcrErrorCode,
+  extractLabelTextFromPhoto,
+  type OcrErrorCode,
 } from '@/services/ocrService';
 import {
-    isLocalOcrId,
-    isValidBarcode,
-    sanitizeBarcode,
+  isLocalOcrId,
+  isValidBarcode,
+  sanitizeBarcode,
 } from '@/services/openFoodFacts';
 import { createLocalId } from '@/store/FamilyContext';
 import { useTheme } from '@/theme/ThemeContext';
@@ -60,7 +61,7 @@ export default function LabelOcrScreen() {
       ? params.initialIngredients.trim()
       : '';
 
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { language, t } = useLanguage();
   const [permission, requestPermission] = useCameraPermissions();
 
@@ -366,14 +367,22 @@ export default function LabelOcrScreen() {
                 ]}
               />
             ) : null}
-            <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={[styles.processingTitle, { color: colors.text }]}>
+            <View style={styles.processingMascotRow}>
+              <OkiMascot size={62} mood="inspect" />
+              <ActivityIndicator size="large" color={colors.primary} />
+            </View>
+            <Text
+              style={[
+                styles.processingTitle,
+                { color: colors.text, fontFamily: fonts.displayBold },
+              ]}
+            >
               {t('ocrProcessingTitle')}
             </Text>
             <Text
               style={[
                 styles.processingSubtitle,
-                { color: colors.textSecondary },
+                { color: colors.textSecondary, fontFamily: fonts.medium },
               ]}
             >
               {t('ocrProcessingSubtitle')}
@@ -409,18 +418,28 @@ export default function LabelOcrScreen() {
               style={styles.backRow}
             >
               <Ionicons name="chevron-back" size={20} color={colors.primary} />
-              <Text style={[styles.backText, { color: colors.primary }]}>
+              <Text
+                style={[
+                  styles.backText,
+                  { color: colors.primary, fontFamily: fonts.bold },
+                ]}
+              >
                 {t('backButton')}
               </Text>
             </Pressable>
 
             <View style={styles.header}>
-              <Text style={[styles.title, { color: colors.text }]}>
+              <Text
+                style={[
+                  styles.title,
+                  { color: colors.text, fontFamily: fonts.displayBold },
+                ]}
+              >
                 {t('ocrReviewTitle')}
               </Text>
             </View>
 
-            {/* Avviso obbligatorio di verifica etichetta */}
+            {/* Avviso obbligatorio di verifica etichetta (tono serio) */}
             <View
               style={[
                 styles.safetyBanner,
@@ -437,7 +456,10 @@ export default function LabelOcrScreen() {
                 style={styles.bannerIcon}
               />
               <Text
-                style={[styles.safetyBannerText, { color: colors.warningText }]}
+                style={[
+                  styles.safetyBannerText,
+                  { color: colors.warningText, fontFamily: fonts.semiBold },
+                ]}
               >
                 {t('ocrReviewSafetyBanner')}
               </Text>
@@ -454,7 +476,10 @@ export default function LabelOcrScreen() {
                 ]}
               >
                 <Text
-                  style={[styles.warningCardText, { color: colors.dangerText }]}
+                  style={[
+                    styles.warningCardText,
+                    { color: colors.dangerText, fontFamily: fonts.semiBold },
+                  ]}
                 >
                   {ocrWarning}
                 </Text>
@@ -475,11 +500,19 @@ export default function LabelOcrScreen() {
             {/* Foto copertina prodotto (opzionale, visibile nel Catalogo personale) */}
             <BentoCard style={styles.formCard}>
               <View style={styles.fieldGroup}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                <Text
+                  style={[
+                    styles.label,
+                    { color: colors.textSecondary, fontFamily: fonts.semiBold },
+                  ]}
+                >
                   {t('ocrProductPhotoLabel')}
                 </Text>
                 <Text
-                  style={[styles.photoHintText, { color: colors.textMuted }]}
+                  style={[
+                    styles.photoHintText,
+                    { color: colors.textMuted, fontFamily: fonts.regular },
+                  ]}
                 >
                   {t('ocrProductPhotoHint')}
                 </Text>
@@ -512,7 +545,7 @@ export default function LabelOcrScreen() {
                           styles.coverPlaceholder,
                           {
                             backgroundColor: colors.background,
-                            borderColor: colors.border,
+                            borderColor: colors.borderStrong,
                           },
                         ]}
                       >
@@ -533,7 +566,7 @@ export default function LabelOcrScreen() {
                         styles.coverBtn,
                         {
                           backgroundColor: colors.primarySoft,
-                          borderColor: colors.border,
+                          borderColor: colors.borderStrong,
                         },
                       ]}
                     >
@@ -543,7 +576,10 @@ export default function LabelOcrScreen() {
                         color={colors.primary}
                       />
                       <Text
-                        style={[styles.coverBtnText, { color: colors.primary }]}
+                        style={[
+                          styles.coverBtnText,
+                          { color: colors.primary, fontFamily: fonts.bold },
+                        ]}
                       >
                         {productPhotoUri
                           ? t('ocrProductPhotoChange')
@@ -574,7 +610,7 @@ export default function LabelOcrScreen() {
                         <Text
                           style={[
                             styles.coverBtnText,
-                            { color: colors.dangerText },
+                            { color: colors.dangerText, fontFamily: fonts.bold },
                           ]}
                         >
                           {t('photoRemove')}
@@ -589,7 +625,12 @@ export default function LabelOcrScreen() {
             {/* Nome prodotto + Toggle filtro intelligente + Ingredienti modificabili */}
             <BentoCard style={styles.formCard}>
               <View style={styles.fieldGroup}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                <Text
+                  style={[
+                    styles.label,
+                    { color: colors.textSecondary, fontFamily: fonts.semiBold },
+                  ]}
+                >
                   {t('ocrProductNameLabel')}
                 </Text>
                 <TextInput
@@ -604,7 +645,8 @@ export default function LabelOcrScreen() {
                     {
                       color: colors.text,
                       backgroundColor: colors.background,
-                      borderColor: colors.border,
+                      borderColor: colors.borderStrong,
+                      fontFamily: fonts.semiBold,
                     },
                   ]}
                 />
@@ -628,7 +670,10 @@ export default function LabelOcrScreen() {
                       style={styles.bannerIcon}
                     />
                     <Text
-                      style={[styles.trimInfoText, { color: colors.primary }]}
+                      style={[
+                        styles.trimInfoText,
+                        { color: colors.primary, fontFamily: fonts.semiBold },
+                      ]}
                     >
                       {t('ocrAutoTrimmedHint')}
                     </Text>
@@ -653,7 +698,7 @@ export default function LabelOcrScreen() {
                         styles.modeBtn,
                         textMode === 'ingredients' && {
                           backgroundColor: colors.surface,
-                          borderColor: colors.border,
+                          borderColor: colors.borderStrong,
                         },
                       ]}
                     >
@@ -665,8 +710,10 @@ export default function LabelOcrScreen() {
                               textMode === 'ingredients'
                                 ? colors.primary
                                 : colors.textSecondary,
-                            fontWeight:
-                              textMode === 'ingredients' ? '700' : '500',
+                            fontFamily:
+                              textMode === 'ingredients'
+                                ? fonts.bold
+                                : fonts.medium,
                           },
                         ]}
                       >
@@ -682,7 +729,7 @@ export default function LabelOcrScreen() {
                         styles.modeBtn,
                         textMode === 'full' && {
                           backgroundColor: colors.surface,
-                          borderColor: colors.border,
+                          borderColor: colors.borderStrong,
                         },
                       ]}
                     >
@@ -694,7 +741,8 @@ export default function LabelOcrScreen() {
                               textMode === 'full'
                                 ? colors.primary
                                 : colors.textSecondary,
-                            fontWeight: textMode === 'full' ? '700' : '500',
+                            fontFamily:
+                              textMode === 'full' ? fonts.bold : fonts.medium,
                           },
                         ]}
                       >
@@ -706,7 +754,12 @@ export default function LabelOcrScreen() {
               ) : null}
 
               <View style={styles.fieldGroup}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                <Text
+                  style={[
+                    styles.label,
+                    { color: colors.textSecondary, fontFamily: fonts.semiBold },
+                  ]}
+                >
                   {t('ocrIngredientsLabel')}
                 </Text>
                 <TextInput
@@ -726,12 +779,18 @@ export default function LabelOcrScreen() {
                       backgroundColor: colors.background,
                       borderColor: validationError
                         ? colors.danger
-                        : colors.border,
+                        : colors.borderStrong,
+                      fontFamily: fonts.regular,
                     },
                   ]}
                 />
                 {validationError ? (
-                  <Text style={[styles.errorText, { color: colors.danger }]}>
+                  <Text
+                    style={[
+                      styles.errorText,
+                      { color: colors.danger, fontFamily: fonts.semiBold },
+                    ]}
+                  >
                     {validationError}
                   </Text>
                 ) : null}
@@ -752,6 +811,7 @@ export default function LabelOcrScreen() {
                 {
                   backgroundColor: colors.surface,
                   borderColor: colors.border,
+                  borderBottomColor: colors.borderStrong,
                 },
               ]}
             >
@@ -761,7 +821,10 @@ export default function LabelOcrScreen() {
                 color={colors.primary}
               />
               <Text
-                style={[styles.secondaryBtnText, { color: colors.primary }]}
+                style={[
+                  styles.secondaryBtnText,
+                  { color: colors.primary, fontFamily: fonts.bold },
+                ]}
               >
                 {t('ocrRetakeButton')}
               </Text>
@@ -781,34 +844,44 @@ export default function LabelOcrScreen() {
       >
         <View style={styles.permissionContainer}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              router.back();
+            }}
             accessibilityRole="button"
             style={styles.backRow}
           >
             <Ionicons name="chevron-back" size={20} color={colors.primary} />
-            <Text style={[styles.backText, { color: colors.primary }]}>
+            <Text
+              style={[
+                styles.backText,
+                { color: colors.primary, fontFamily: fonts.bold },
+              ]}
+            >
               {t('backButton')}
             </Text>
           </Pressable>
 
           <BentoCard style={styles.permissionCard}>
-            <View
+            <OkiMascot
+              size={72}
+              mood="scan"
+              showBadge
+              badgeColor={colors.primary}
+            />
+            <Text
               style={[
-                styles.permissionIconWrap,
-                { backgroundColor: colors.primarySoft },
+                styles.permissionTitle,
+                { color: colors.text, fontFamily: fonts.displayBold },
               ]}
             >
-              <Ionicons
-                name="camera-outline"
-                size={30}
-                color={colors.primary}
-              />
-            </View>
-            <Text style={[styles.permissionTitle, { color: colors.text }]}>
               {t('scannerPermissionTitle')}
             </Text>
             <Text
-              style={[styles.permissionBody, { color: colors.textSecondary }]}
+              style={[
+                styles.permissionBody,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
             >
               {t('scannerPermissionBody')}
             </Text>
@@ -829,6 +902,7 @@ export default function LabelOcrScreen() {
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.border,
+                borderBottomColor: colors.borderStrong,
               },
             ]}
           >
@@ -837,7 +911,12 @@ export default function LabelOcrScreen() {
               size={20}
               color={colors.primary}
             />
-            <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
+            <Text
+              style={[
+                styles.secondaryBtnText,
+                { color: colors.primary, fontFamily: fonts.bold },
+              ]}
+            >
               {t('ocrTypeManuallyButton')}
             </Text>
           </Pressable>
@@ -872,7 +951,9 @@ export default function LabelOcrScreen() {
             <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
           </Pressable>
 
-          <Text style={styles.cameraTitle}>{t('ocrScreenTitle')}</Text>
+          <Text style={[styles.cameraTitle, { fontFamily: fonts.displayBold }]}>
+            {t('ocrScreenTitle')}
+          </Text>
 
           <View style={styles.topSpacer} />
         </View>
@@ -885,7 +966,9 @@ export default function LabelOcrScreen() {
             <View style={[styles.corner, styles.bottomRight]} />
           </View>
           <View style={styles.hintPill}>
-            <Text style={styles.hintText}>{t('ocrCameraHint')}</Text>
+            <Text style={[styles.hintText, { fontFamily: fonts.semiBold }]}>
+              {t('ocrCameraHint')}
+            </Text>
           </View>
         </View>
 
@@ -902,15 +985,27 @@ export default function LabelOcrScreen() {
             accessibilityState={{ selected: torchEnabled }}
             style={[
               styles.bottomAction,
-              torchEnabled && { backgroundColor: colors.primary },
+              torchEnabled && {
+                backgroundColor: colors.primary,
+                borderColor: colors.primaryPressed,
+              },
             ]}
           >
             <Ionicons
               name={torchEnabled ? 'flashlight' : 'flashlight-outline'}
               size={22}
-              color="#FFFFFF"
+              color={torchEnabled ? colors.onPrimary : '#FFFFFF'}
             />
-            <Text style={styles.bottomActionText} numberOfLines={1}>
+            <Text
+              style={[
+                styles.bottomActionText,
+                {
+                  color: torchEnabled ? colors.onPrimary : '#FFFFFF',
+                  fontFamily: fonts.bold,
+                },
+              ]}
+              numberOfLines={1}
+            >
               {torchEnabled ? t('scannerTorchOn') : t('scannerTorchOff')}
             </Text>
           </Pressable>
@@ -921,7 +1016,10 @@ export default function LabelOcrScreen() {
             style={styles.bottomAction}
           >
             <Ionicons name="create-outline" size={22} color="#FFFFFF" />
-            <Text style={styles.bottomActionText} numberOfLines={1}>
+            <Text
+              style={[styles.bottomActionText, { fontFamily: fonts.bold }]}
+              numberOfLines={1}
+            >
               {t('ocrManualShortButton')}
             </Text>
           </Pressable>
@@ -934,12 +1032,19 @@ export default function LabelOcrScreen() {
               styles.shutterAction,
               {
                 backgroundColor: colors.primary,
+                borderColor: colors.primaryPressed,
                 opacity: isCapturing ? 0.65 : 1,
               },
             ]}
           >
-            <Ionicons name="camera" size={22} color="#FFFFFF" />
-            <Text style={styles.shutterActionText} numberOfLines={1}>
+            <Ionicons name="camera" size={22} color={colors.onPrimary} />
+            <Text
+              style={[
+                styles.shutterActionText,
+                { color: colors.onPrimary, fontFamily: fonts.displayBold },
+              ]}
+              numberOfLines={1}
+            >
               {t('ocrTakePhotoButton')}
             </Text>
           </Pressable>
@@ -972,9 +1077,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
   },
+  processingMascotRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
   processingTitle: {
-    fontSize: 19,
-    fontWeight: '800',
+    fontSize: 20,
     textAlign: 'center',
   },
   processingSubtitle: {
@@ -996,15 +1105,14 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 15,
-    fontWeight: '600',
   },
   header: {
     gap: spacing.xs,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: -0.4,
+    fontSize: 27,
+    lineHeight: 33,
+    letterSpacing: -0.3,
   },
   safetyBanner: {
     flexDirection: 'row',
@@ -1013,6 +1121,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1.5,
+    borderBottomWidth: 3,
   },
   bannerIcon: {
     marginTop: 1,
@@ -1021,15 +1130,13 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     lineHeight: 19,
-    fontWeight: '600',
   },
   warningCard: {
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   warningCardText: {
     fontSize: 13,
     lineHeight: 19,
-    fontWeight: '600',
   },
   photoCard: {
     padding: spacing.xs,
@@ -1066,7 +1173,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1084,11 +1191,10 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 12,
     borderRadius: radius.full,
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   coverBtnText: {
     fontSize: 13,
-    fontWeight: '700',
   },
   trimControlsWrap: {
     gap: spacing.sm,
@@ -1105,7 +1211,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     lineHeight: 17,
-    fontWeight: '600',
   },
   modeSegment: {
     flexDirection: 'row',
@@ -1129,31 +1234,30 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
   },
   input: {
     minHeight: 46,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     paddingHorizontal: spacing.md,
     fontSize: 15,
   },
   textArea: {
     minHeight: 160,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     padding: spacing.md,
     fontSize: 15,
     lineHeight: 22,
   },
   errorText: {
     fontSize: 13,
-    fontWeight: '600',
   },
   secondaryBtn: {
     minHeight: 52,
     borderRadius: radius.lg,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1161,7 +1265,6 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     fontSize: 15,
-    fontWeight: '700',
   },
   permissionContainer: {
     flex: 1,
@@ -1171,16 +1274,9 @@ const styles = StyleSheet.create({
   permissionCard: {
     gap: spacing.md,
   },
-  permissionIconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   permissionTitle: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 23,
+    lineHeight: 29,
   },
   permissionBody: {
     fontSize: 15,
@@ -1204,14 +1300,15 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    backgroundColor: 'rgba(13, 17, 26, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   cameraTitle: {
     color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 19,
     textShadowColor: 'rgba(0,0,0,0.6)',
     textShadowRadius: 6,
   },
@@ -1262,7 +1359,9 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 16,
   },
   hintPill: {
-    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    backgroundColor: 'rgba(13, 17, 26, 0.76)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: radius.full,
@@ -1270,7 +1369,6 @@ const styles = StyleSheet.create({
   hintText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '600',
     textAlign: 'center',
   },
   bottomControls: {
@@ -1281,7 +1379,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 64,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(15, 23, 42, 0.8)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(13, 17, 26, 0.8)',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -1291,12 +1391,13 @@ const styles = StyleSheet.create({
   bottomActionText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '700',
   },
   shutterAction: {
     flex: 1.2,
     minHeight: 64,
     borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -1304,8 +1405,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   shutterActionText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 15,
   },
 });

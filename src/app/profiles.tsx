@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
+import { OkiMascot } from '@/components/OkiMascot';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { TactileButton } from '@/components/TactileButton';
 import { getAllergenDisplayName } from '@/data/allergensCatalog';
@@ -15,7 +16,7 @@ import { radius, spacing } from '@/theme/tokens';
 
 export default function ProfilesScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { language, t } = useLanguage();
   const { profiles } = useFamily();
 
@@ -37,102 +38,161 @@ export default function ProfilesScreen() {
           style={styles.backRow}
         >
           <Ionicons name="chevron-back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>
+          <Text
+            style={[
+              styles.backText,
+              { color: colors.primary, fontFamily: fonts.bold },
+            ]}
+          >
             {t('backButton')}
           </Text>
         </Pressable>
 
-        <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>
-            {t('profilesScreenTitle')}
-          </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {t('profilesScreenSubtitle')}
-          </Text>
+        <View style={styles.headerRow}>
+          <View style={styles.header}>
+            <Text
+              style={[
+                styles.title,
+                { color: colors.text, fontFamily: fonts.displayBold },
+              ]}
+            >
+              {t('profilesScreenTitle')}
+            </Text>
+            <Text
+              style={[
+                styles.subtitle,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
+            >
+              {t('profilesScreenSubtitle')}
+            </Text>
+          </View>
+          <OkiMascot
+            size={54}
+            mood="family"
+            showBadge
+            badgeColor={colors.primary}
+          />
         </View>
 
-        <View style={styles.list}>
-          {profiles.map((profile) => {
-            const countLabel =
-              profile.allergens.length === 0
-                ? t('noAllergensBadge')
-                : profile.allergens.length === 1
-                  ? t('allergenCountSingle')
-                  : `${profile.allergens.length} ${t('allergenCountPlural')}`;
+        {profiles.length === 0 ? (
+          <BentoCard style={styles.emptyCard}>
+            <OkiMascot size={76} mood="family" />
+            <Text
+              style={[
+                styles.emptyTitle,
+                { color: colors.text, fontFamily: fonts.display },
+              ]}
+            >
+              {t('familyVerdictNoProfilesTitle')}
+            </Text>
+            <Text
+              style={[
+                styles.emptyBody,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
+            >
+              {t('familyVerdictNoProfilesBody')}
+            </Text>
+          </BentoCard>
+        ) : (
+          <View style={styles.list}>
+            {profiles.map((profile) => {
+              const countLabel =
+                profile.allergens.length === 0
+                  ? t('noAllergensBadge')
+                  : profile.allergens.length === 1
+                    ? t('allergenCountSingle')
+                    : `${profile.allergens.length} ${t('allergenCountPlural')}`;
 
-            return (
-              <BentoCard
-                key={profile.id}
-                onPress={() =>
-                  router.push({
-                    pathname: '/profile-editor',
-                    params: { id: profile.id },
-                  })
-                }
-                style={styles.profileCard}
-              >
-                <View style={styles.profileTop}>
-                  <ProfileAvatar
-                    name={profile.name}
-                    avatarColor={profile.avatarColor}
-                    avatarUri={profile.avatarUri}
-                    size={48}
-                    borderColor={colors.border}
-                  />
-                  <View style={styles.profileMeta}>
-                    <Text style={[styles.profileName, { color: colors.text }]}>
-                      {profile.name}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.profileCount,
-                        { color: colors.textSecondary },
-                      ]}
-                    >
-                      {countLabel}
-                    </Text>
+              return (
+                <BentoCard
+                  key={profile.id}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/profile-editor',
+                      params: { id: profile.id },
+                    })
+                  }
+                  accessibilityLabel={`${profile.name}, ${countLabel}`}
+                  style={styles.profileCard}
+                >
+                  <View style={styles.profileTop}>
+                    <ProfileAvatar
+                      name={profile.name}
+                      avatarColor={profile.avatarColor}
+                      avatarUri={profile.avatarUri}
+                      size={48}
+                      borderColor={colors.borderStrong}
+                    />
+                    <View style={styles.profileMeta}>
+                      <Text
+                        style={[
+                          styles.profileName,
+                          { color: colors.text, fontFamily: fonts.bold },
+                        ]}
+                      >
+                        {profile.name}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.profileCount,
+                          {
+                            color: colors.textSecondary,
+                            fontFamily: fonts.medium,
+                          },
+                        ]}
+                      >
+                        {countLabel}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={20}
+                      color={colors.textMuted}
+                    />
                   </View>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={20}
-                    color={colors.textMuted}
-                  />
-                </View>
 
-                {profile.allergens.length > 0 ? (
-                  <View style={styles.tagsWrap}>
-                    {profile.allergens.map((item) => {
-                      const bg =
-                        item.severity === 'severe'
-                          ? colors.dangerSoft
-                          : item.severity === 'allergy'
-                            ? colors.warningSoft
-                            : colors.primarySoft;
-                      const fg =
-                        item.severity === 'severe'
-                          ? colors.dangerText
-                          : item.severity === 'allergy'
-                            ? colors.warningText
-                            : colors.primary;
+                  {profile.allergens.length > 0 ? (
+                    <View style={styles.tagsWrap}>
+                      {profile.allergens.map((item) => {
+                        const bg =
+                          item.severity === 'severe'
+                            ? colors.dangerSoft
+                            : item.severity === 'allergy'
+                              ? colors.warningSoft
+                              : colors.primarySoft;
+                        const fg =
+                          item.severity === 'severe'
+                            ? colors.dangerText
+                            : item.severity === 'allergy'
+                              ? colors.warningText
+                              : colors.primary;
 
-                      return (
-                        <View
-                          key={item.id}
-                          style={[styles.tag, { backgroundColor: bg }]}
-                        >
-                          <Text style={[styles.tagText, { color: fg }]}>
-                            {getAllergenDisplayName(item, language)}
-                            {item.avoidTraces ? ` · ${t('tracesTag')}` : ''}
-                          </Text>
-                        </View>
-                      );
-                    })}
-                  </View>
-                ) : null}
-              </BentoCard>
-            );
-          })}
-        </View>
+                        return (
+                          <View
+                            key={item.id}
+                            style={[styles.tag, { backgroundColor: bg }]}
+                          >
+                            <Text
+                              style={[
+                                styles.tagText,
+                                { color: fg, fontFamily: fonts.semiBold },
+                              ]}
+                            >
+                              {getAllergenDisplayName(item, language)}
+                              {item.avoidTraces ? ` · ${t('tracesTag')}` : ''}
+                            </Text>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                </BentoCard>
+              );
+            })}
+          </View>
+        )}
       </ScrollView>
 
       <View
@@ -172,19 +232,39 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 15,
-    fontWeight: '600',
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
   },
   header: {
+    flex: 1,
     gap: spacing.xs,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: -0.4,
+    fontSize: 27,
+    lineHeight: 33,
+    letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  emptyCard: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.xl,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    textAlign: 'center',
+  },
+  emptyBody: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
   },
   list: {
     gap: spacing.md,
@@ -203,7 +283,6 @@ const styles = StyleSheet.create({
   },
   profileName: {
     fontSize: 17,
-    fontWeight: '700',
   },
   profileCount: {
     fontSize: 13,
@@ -220,7 +299,6 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 12,
-    fontWeight: '600',
   },
   bottomDock: {
     paddingHorizontal: spacing.lg,

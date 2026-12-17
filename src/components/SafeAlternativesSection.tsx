@@ -3,22 +3,23 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import { BentoCard } from '@/components/BentoCard';
+import { OkiMascot } from '@/components/OkiMascot';
 import { saveCachedProduct } from '@/db/database';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { findSafeAlternatives } from '@/services/alternativesService';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
 import {
-    type AlternativesSearchResult,
-    type Product,
+  type AlternativesSearchResult,
+  type Product,
 } from '@/types/product';
 import { type FamilyProfile } from '@/types/profile';
 
@@ -33,7 +34,7 @@ export function SafeAlternativesSection({
   profiles,
   onSelectAlternative,
 }: SafeAlternativesSectionProps) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { language, t } = useLanguage();
 
   const hasCategories = product.categoriesTags.length > 0;
@@ -122,11 +123,19 @@ export function SafeAlternativesSection({
             <Ionicons name="sparkles" size={18} color={colors.safe} />
           </View>
           <View style={styles.titleTextWrap}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: colors.text, fontFamily: fonts.display },
+              ]}
+            >
               {t('alternativesTitle')}
             </Text>
             <Text
-              style={[styles.sectionSubtitle, { color: colors.textSecondary }]}
+              style={[
+                styles.sectionSubtitle,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
             >
               {t('alternativesSubtitle')}
             </Text>
@@ -136,18 +145,34 @@ export function SafeAlternativesSection({
 
       {isLoading ? (
         <View style={styles.loadingRow}>
+          <OkiMascot size={36} mood="inspect" />
           <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              styles.statusText,
+              { color: colors.textSecondary, fontFamily: fonts.medium },
+            ]}
+          >
             {t('alternativesLoading')}
           </Text>
         </View>
       ) : searchResult?.status === 'network_error' ? (
         <View style={styles.retryWrap}>
-          <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              styles.statusText,
+              { color: colors.textSecondary, fontFamily: fonts.medium },
+            ]}
+          >
             {t('alternativesNetworkError')}
           </Text>
           {searchResult.errorDetail ? (
-            <Text style={[styles.detailText, { color: colors.textMuted }]}>
+            <Text
+              style={[
+                styles.detailText,
+                { color: colors.textMuted, fontFamily: fonts.regular },
+              ]}
+            >
               ({searchResult.errorDetail})
             </Text>
           ) : null}
@@ -161,12 +186,17 @@ export function SafeAlternativesSection({
               styles.retryBtn,
               {
                 backgroundColor: colors.primarySoft,
-                borderColor: colors.border,
+                borderColor: colors.borderStrong,
               },
             ]}
           >
             <Ionicons name="refresh" size={16} color={colors.primary} />
-            <Text style={[styles.retryBtnText, { color: colors.primary }]}>
+            <Text
+              style={[
+                styles.retryBtnText,
+                { color: colors.primary, fontFamily: fonts.bold },
+              ]}
+            >
               {t('alternativesRetry')}
             </Text>
           </Pressable>
@@ -219,14 +249,20 @@ export function SafeAlternativesSection({
 
               <View style={styles.altMeta}>
                 <Text
-                  style={[styles.altName, { color: colors.text }]}
+                  style={[
+                    styles.altName,
+                    { color: colors.text, fontFamily: fonts.bold },
+                  ]}
                   numberOfLines={2}
                 >
                   {alt.name}
                 </Text>
                 {alt.brand ? (
                   <Text
-                    style={[styles.altBrand, { color: colors.textSecondary }]}
+                    style={[
+                      styles.altBrand,
+                      { color: colors.textSecondary, fontFamily: fonts.medium },
+                    ]}
                     numberOfLines={1}
                   >
                     {alt.brand}
@@ -244,7 +280,10 @@ export function SafeAlternativesSection({
                     color={colors.safe}
                   />
                   <Text
-                    style={[styles.greenTagText, { color: colors.safeText }]}
+                    style={[
+                      styles.greenTagText,
+                      { color: colors.safeText, fontFamily: fonts.bold },
+                    ]}
                   >
                     {t('alternativesGreenTag')}
                   </Text>
@@ -259,12 +298,22 @@ export function SafeAlternativesSection({
             </Pressable>
           ))}
 
-          <Text style={[styles.safetyNote, { color: colors.textMuted }]}>
+          <Text
+            style={[
+              styles.safetyNote,
+              { color: colors.textMuted, fontFamily: fonts.medium },
+            ]}
+          >
             {t('alternativesSafetyNote')}
           </Text>
         </View>
       ) : (
-        <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+        <Text
+          style={[
+            styles.statusText,
+            { color: colors.textSecondary, fontFamily: fonts.medium },
+          ]}
+        >
           {t('alternativesEmpty')}
         </Text>
       )}
@@ -285,9 +334,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   iconBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -296,8 +345,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
   },
   sectionSubtitle: {
     fontSize: 13,
@@ -328,11 +376,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: radius.full,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
   },
   retryBtnText: {
     fontSize: 13,
-    fontWeight: '700',
   },
   list: {
     gap: spacing.sm,
@@ -343,7 +391,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.sm,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
   },
   altImage: {
     width: 54,
@@ -365,7 +414,6 @@ const styles = StyleSheet.create({
   },
   altName: {
     fontSize: 14,
-    fontWeight: '700',
   },
   altBrand: {
     fontSize: 12,
@@ -382,7 +430,6 @@ const styles = StyleSheet.create({
   },
   greenTagText: {
     fontSize: 11,
-    fontWeight: '700',
   },
   safetyNote: {
     fontSize: 12,

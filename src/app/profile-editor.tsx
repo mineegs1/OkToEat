@@ -3,21 +3,21 @@ import * as Haptics from 'expo-haptics';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-    Alert,
-    BackHandler,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  BackHandler,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
-    ProfileForm,
-    type ProfileFormSubmitValues,
+  ProfileForm,
+  type ProfileFormSubmitValues,
 } from '@/components/ProfileForm';
 import { AVATAR_COLORS } from '@/data/allergensCatalog';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -30,7 +30,7 @@ export default function ProfileEditorScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const profileId = typeof params.id === 'string' ? params.id : undefined;
 
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { t } = useLanguage();
   const { profiles, saveProfile, removeProfile } = useFamily();
 
@@ -123,13 +123,23 @@ export default function ProfileEditorScreen() {
             style={styles.backRow}
           >
             <Ionicons name="chevron-back" size={20} color={colors.primary} />
-            <Text style={[styles.backText, { color: colors.primary }]}>
+            <Text
+              style={[
+                styles.backText,
+                { color: colors.primary, fontFamily: fonts.bold },
+              ]}
+            >
               {t('backButton')}
             </Text>
           </Pressable>
 
           <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.text }]}>
+            <Text
+              style={[
+                styles.title,
+                { color: colors.text, fontFamily: fonts.displayBold },
+              ]}
+            >
               {existing ? t('editProfileTitle') : t('newProfileTitle')}
             </Text>
           </View>
@@ -172,14 +182,13 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 15,
-    fontWeight: '600',
   },
   header: {
     gap: spacing.xs,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: -0.4,
+    fontSize: 27,
+    lineHeight: 33,
+    letterSpacing: -0.3,
   },
 });

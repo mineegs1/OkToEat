@@ -3,13 +3,14 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BentoCard } from '@/components/BentoCard';
+import { OkiMascot } from '@/components/OkiMascot';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { VerdictBadge } from '@/components/VerdictBadge';
 import { translateOffTag } from '@/engine/allergenDictionary';
 import {
-    type AllergenMatch,
-    type FamilyEvaluationResult,
-    type SafetyVerdict,
+  type AllergenMatch,
+  type FamilyEvaluationResult,
+  type SafetyVerdict,
 } from '@/engine/allergenEngine';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useTheme } from '@/theme/ThemeContext';
@@ -24,29 +25,60 @@ export function FamilyVerdictSection({
   evaluation,
   onAddProfile,
 }: FamilyVerdictSectionProps) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { language, t } = useLanguage();
 
   if (evaluation.profiles.length === 0) {
     return (
       <BentoCard style={styles.sectionCard}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          {t('familyVerdictNoProfilesTitle')}
-        </Text>
-        <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
-          {t('familyVerdictNoProfilesBody')}
-        </Text>
+        <View style={styles.emptyHeaderRow}>
+          <OkiMascot
+            size={54}
+            mood="family"
+            showBadge
+            badgeColor={colors.primary}
+          />
+          <View style={styles.emptyTextWrap}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: colors.text, fontFamily: fonts.display },
+              ]}
+            >
+              {t('familyVerdictNoProfilesTitle')}
+            </Text>
+            <Text
+              style={[
+                styles.bodyText,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
+            >
+              {t('familyVerdictNoProfilesBody')}
+            </Text>
+          </View>
+        </View>
         <Pressable
           onPress={onAddProfile}
           accessibilityRole="button"
-          style={[styles.addBtn, { backgroundColor: colors.primary }]}
+          style={[
+            styles.addBtn,
+            {
+              backgroundColor: colors.primary,
+              borderColor: colors.primaryPressed,
+            },
+          ]}
         >
           <Ionicons
             name="person-add-outline"
             size={18}
             color={colors.onPrimary}
           />
-          <Text style={[styles.addBtnText, { color: colors.onPrimary }]}>
+          <Text
+            style={[
+              styles.addBtnText,
+              { color: colors.onPrimary, fontFamily: fonts.bold },
+            ]}
+          >
             {t('familyVerdictAddProfile')}
           </Text>
         </Pressable>
@@ -91,7 +123,12 @@ export function FamilyVerdictSection({
   return (
     <BentoCard style={styles.sectionCard}>
       {/* Banner Riepilogo Famiglia */}
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>
+      <Text
+        style={[
+          styles.sectionTitle,
+          { color: colors.text, fontFamily: fonts.display },
+        ]}
+      >
         {t('familyVerdictTitle')}
       </Text>
 
@@ -100,6 +137,8 @@ export function FamilyVerdictSection({
       {/* Contatori rapidi */}
       <View style={styles.countersRow}>
         <View
+          accessible
+          accessibilityLabel={`${evaluation.counts.danger} ${t('verdictCountDanger')}`}
           style={[
             styles.counterPill,
             {
@@ -109,12 +148,19 @@ export function FamilyVerdictSection({
           ]}
         >
           <Ionicons name="close-circle" size={16} color={colors.danger} />
-          <Text style={[styles.counterText, { color: colors.dangerText }]}>
+          <Text
+            style={[
+              styles.counterText,
+              { color: colors.dangerText, fontFamily: fonts.bold },
+            ]}
+          >
             {evaluation.counts.danger} {t('verdictCountDanger')}
           </Text>
         </View>
 
         <View
+          accessible
+          accessibilityLabel={`${evaluation.counts.warning} ${t('verdictCountWarning')}`}
           style={[
             styles.counterPill,
             {
@@ -124,12 +170,19 @@ export function FamilyVerdictSection({
           ]}
         >
           <Ionicons name="warning" size={16} color={colors.warning} />
-          <Text style={[styles.counterText, { color: colors.warningText }]}>
+          <Text
+            style={[
+              styles.counterText,
+              { color: colors.warningText, fontFamily: fonts.bold },
+            ]}
+          >
             {evaluation.counts.warning} {t('verdictCountWarning')}
           </Text>
         </View>
 
         <View
+          accessible
+          accessibilityLabel={`${evaluation.counts.safe} ${t('verdictCountSafe')}`}
           style={[
             styles.counterPill,
             {
@@ -139,7 +192,12 @@ export function FamilyVerdictSection({
           ]}
         >
           <Ionicons name="checkmark-circle" size={16} color={colors.safe} />
-          <Text style={[styles.counterText, { color: colors.safeText }]}>
+          <Text
+            style={[
+              styles.counterText,
+              { color: colors.safeText, fontFamily: fonts.bold },
+            ]}
+          >
             {evaluation.counts.safe} {t('verdictCountSafe')}
           </Text>
         </View>
@@ -183,9 +241,13 @@ export function FamilyVerdictSection({
                 ? colors.warning
                 : colors.safe;
 
+          const verdictLabel = getProfileVerdictLabel(item.verdict);
+
           return (
             <View
               key={item.profileId}
+              accessible
+              accessibilityLabel={`${item.profileName}: ${verdictLabel}`}
               style={[
                 styles.profileCard,
                 {
@@ -204,7 +266,10 @@ export function FamilyVerdictSection({
                 />
 
                 <Text
-                  style={[styles.profileName, { color: colors.text }]}
+                  style={[
+                    styles.profileName,
+                    { color: colors.text, fontFamily: fonts.bold },
+                  ]}
                   numberOfLines={1}
                 >
                   {item.profileName}
@@ -216,8 +281,13 @@ export function FamilyVerdictSection({
                     size={15}
                     color={badgeIconColor}
                   />
-                  <Text style={[styles.statusChipText, { color: badgeText }]}>
-                    {getProfileVerdictLabel(item.verdict)}
+                  <Text
+                    style={[
+                      styles.statusChipText,
+                      { color: badgeText, fontFamily: fonts.bold },
+                    ]}
+                  >
+                    {verdictLabel}
                   </Text>
                 </View>
               </View>
@@ -241,6 +311,7 @@ export function FamilyVerdictSection({
                             color: isDanger
                               ? colors.dangerText
                               : colors.warningText,
+                            fontFamily: fonts.semiBold,
                           },
                         ]}
                       >
@@ -261,7 +332,10 @@ export function FamilyVerdictSection({
                     <Text
                       style={[
                         styles.reasonText,
-                        { color: colors.warningText },
+                        {
+                          color: colors.warningText,
+                          fontFamily: fonts.semiBold,
+                        },
                       ]}
                     >
                       {t('profileReasonIncomplete')}
@@ -273,7 +347,7 @@ export function FamilyVerdictSection({
                   <Text
                     style={[
                       styles.safeReasonText,
-                      { color: colors.textSecondary },
+                      { color: colors.textSecondary, fontFamily: fonts.medium },
                     ]}
                   >
                     {t('profileReasonSafe')}
@@ -301,7 +375,12 @@ export function FamilyVerdictSection({
           color={colors.textSecondary}
           style={styles.reasonIcon}
         />
-        <Text style={[styles.safetyText, { color: colors.textSecondary }]}>
+        <Text
+          style={[
+            styles.safetyText,
+            { color: colors.textSecondary, fontFamily: fonts.medium },
+          ]}
+        >
           {t('safetyNotice')}
         </Text>
       </View>
@@ -313,17 +392,27 @@ const styles = StyleSheet.create({
   sectionCard: {
     gap: spacing.md,
   },
+  emptyHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  emptyTextWrap: {
+    flex: 1,
+    gap: 4,
+  },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 18,
   },
   bodyText: {
     fontSize: 14,
     lineHeight: 20,
   },
   addBtn: {
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -331,7 +420,6 @@ const styles = StyleSheet.create({
   },
   addBtnText: {
     fontSize: 14,
-    fontWeight: '700',
   },
   countersRow: {
     flexDirection: 'row',
@@ -346,11 +434,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 8,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   counterText: {
     fontSize: 13,
-    fontWeight: '700',
   },
   profilesList: {
     gap: spacing.sm,
@@ -358,6 +445,7 @@ const styles = StyleSheet.create({
   profileCard: {
     borderRadius: radius.md,
     borderWidth: 1.5,
+    borderBottomWidth: 3,
     padding: spacing.md,
     gap: spacing.sm,
   },
@@ -369,7 +457,6 @@ const styles = StyleSheet.create({
   profileName: {
     flex: 1,
     fontSize: 16,
-    fontWeight: '700',
   },
   statusChip: {
     flexDirection: 'row',
@@ -381,7 +468,6 @@ const styles = StyleSheet.create({
   },
   statusChipText: {
     fontSize: 12,
-    fontWeight: '700',
   },
   reasonsWrap: {
     gap: 6,
@@ -398,7 +484,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     lineHeight: 19,
-    fontWeight: '600',
   },
   safeReasonText: {
     fontSize: 13,

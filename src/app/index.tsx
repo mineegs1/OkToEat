@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
+import { OkiMascot } from '@/components/OkiMascot';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { TactileButton } from '@/components/TactileButton';
 import { VerdictBadge } from '@/components/VerdictBadge';
@@ -25,7 +26,7 @@ import { radius, spacing, type ThemePreference } from '@/theme/tokens';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { colors, preference, setPreference } = useTheme();
+  const { colors, fonts, preference, setPreference } = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const { profiles, wipeAllData } = useFamily();
   const [cachedCount, setCachedCount] = useState(0);
@@ -128,25 +129,53 @@ export default function HomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Intestazione */}
-        <View style={styles.header}>
-          <View
-            style={[
-              styles.brandPill,
-              { backgroundColor: colors.primarySoft },
-            ]}
-          >
-            <Ionicons name="shield-checkmark" size={16} color={colors.primary} />
-            <Text style={[styles.brandPillText, { color: colors.primary }]}>
-              {t('appName')}
+        {/* Intestazione con Oki */}
+        <View style={styles.headerRow}>
+          <View style={styles.headerTextWrap}>
+            <View
+              style={[
+                styles.brandPill,
+                { backgroundColor: colors.primarySoft },
+              ]}
+            >
+              <Ionicons
+                name="shield-checkmark"
+                size={14}
+                color={colors.primary}
+              />
+              <Text
+                style={[
+                  styles.brandPillText,
+                  { color: colors.primary, fontFamily: fonts.bold },
+                ]}
+              >
+                {t('appName')}
+              </Text>
+            </View>
+            <Text
+              style={[
+                styles.title,
+                { color: colors.text, fontFamily: fonts.displayBold },
+              ]}
+            >
+              {t('homeGreeting')}
+            </Text>
+            <Text
+              style={[
+                styles.subtitle,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
+            >
+              {t('tagline')}
             </Text>
           </View>
-          <Text style={[styles.title, { color: colors.text }]}>
-            {t('homeGreeting')}
-          </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {t('tagline')}
-          </Text>
+
+          <OkiMascot
+            size={62}
+            mood="happy"
+            showBadge
+            badgeColor={colors.primary}
+          />
         </View>
 
         {/* Scheda Bento Principale: Profili famiglia */}
@@ -165,10 +194,20 @@ export default function HomeScreen() {
               <Ionicons name="people" size={20} color={colors.primary} />
             </View>
             <View style={styles.profilesBentoMeta}>
-              <Text style={[styles.cardTitle, { color: colors.text }]}>
+              <Text
+                style={[
+                  styles.cardTitle,
+                  { color: colors.text, fontFamily: fonts.bold },
+                ]}
+              >
                 {t('bentoProfilesTitle')}
               </Text>
-              <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
+              <Text
+                style={[
+                  styles.cardMeta,
+                  { color: colors.textSecondary, fontFamily: fonts.medium },
+                ]}
+              >
                 {profilesCountText}
               </Text>
             </View>
@@ -178,7 +217,12 @@ export default function HomeScreen() {
                 { backgroundColor: colors.primarySoft },
               ]}
             >
-              <Text style={[styles.managePillText, { color: colors.primary }]}>
+              <Text
+                style={[
+                  styles.managePillText,
+                  { color: colors.primary, fontFamily: fonts.bold },
+                ]}
+              >
                 {t('homeProfilesManage')}
               </Text>
             </View>
@@ -196,7 +240,10 @@ export default function HomeScreen() {
                     borderColor={colors.border}
                   />
                   <Text
-                    style={[styles.avatarChipName, { color: colors.text }]}
+                    style={[
+                      styles.avatarChipName,
+                      { color: colors.text, fontFamily: fonts.semiBold },
+                    ]}
                     numberOfLines={1}
                   >
                     {profile.name}
@@ -207,68 +254,79 @@ export default function HomeScreen() {
           ) : null}
         </BentoCard>
 
-        {/* Scheda Interattiva: Lista della spesa */}
-        <BentoCard
-          onPress={() => router.push('/shopping-list')}
-          accessibilityLabel={`${t('homeShoppingTitle')}. ${shoppingSubtitleText}`}
-          style={styles.offlineCard}
-        >
-          <View
-            style={[styles.miniIcon, { backgroundColor: colors.warningSoft }]}
+        {/* Griglia Bento asimmetrica: Lista spesa + Catalogo offline */}
+        <View style={styles.bentoGridRow}>
+          <BentoCard
+            onPress={() => router.push('/shopping-list')}
+            accessibilityLabel={`${t('homeShoppingTitle')}. ${shoppingSubtitleText}`}
+            style={styles.bentoHalfCard}
           >
-            <Ionicons name="cart" size={20} color={colors.warning} />
-          </View>
-          <View style={styles.profilesBentoMeta}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>
-              {t('homeShoppingTitle')}
-            </Text>
-            <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
-              {shoppingSubtitleText}
-            </Text>
-          </View>
-          <View
+            <View
+              style={[styles.miniIcon, { backgroundColor: colors.warningSoft }]}
+            >
+              <Ionicons name="cart" size={20} color={colors.warning} />
+            </View>
+            <View style={styles.bentoHalfBody}>
+              <Text
+                style={[
+                  styles.cardTitle,
+                  { color: colors.text, fontFamily: fonts.bold },
+                ]}
+              >
+                {t('homeShoppingTitle')}
+              </Text>
+              <Text
+                style={[
+                  styles.cardMeta,
+                  { color: colors.textSecondary, fontFamily: fonts.medium },
+                ]}
+                numberOfLines={2}
+              >
+                {shoppingSubtitleText}
+              </Text>
+            </View>
+          </BentoCard>
+
+          <BentoCard
+            onPress={() => router.push('/catalog')}
+            accessibilityLabel={`${t('homeCatalogTitle')}. ${catalogSubtitleText}`}
+            style={styles.bentoHalfCard}
+          >
+            <View
+              style={[styles.miniIcon, { backgroundColor: colors.accentSoft }]}
+            >
+              <Ionicons name="albums" size={20} color={colors.accent} />
+            </View>
+            <View style={styles.bentoHalfBody}>
+              <Text
+                style={[
+                  styles.cardTitle,
+                  { color: colors.text, fontFamily: fonts.bold },
+                ]}
+              >
+                {t('homeCatalogTitle')}
+              </Text>
+              <Text
+                style={[
+                  styles.cardMeta,
+                  { color: colors.textSecondary, fontFamily: fonts.medium },
+                ]}
+                numberOfLines={2}
+              >
+                {catalogSubtitleText}
+              </Text>
+            </View>
+          </BentoCard>
+        </View>
+
+        {/* Scheda Anteprima Semaforo & Sicurezza (tono serio) */}
+        <BentoCard style={styles.sectionCard}>
+          <Text
             style={[
-              styles.managePill,
-              { backgroundColor: colors.warningSoft },
+              styles.sectionTitle,
+              { color: colors.text, fontFamily: fonts.display },
             ]}
           >
-            <Text
-              style={[styles.managePillText, { color: colors.warningText }]}
-            >
-              {t('homeCatalogOpen')}
-            </Text>
-          </View>
-        </BentoCard>
-
-        {/* Scheda Interattiva: Catalogo personale e offline */}
-        <BentoCard
-          onPress={() => router.push('/catalog')}
-          accessibilityLabel={`${t('homeCatalogTitle')}. ${catalogSubtitleText}`}
-          style={styles.offlineCard}
-        >
-          <View style={[styles.miniIcon, { backgroundColor: colors.safeSoft }]}>
-            <Ionicons name="albums" size={20} color={colors.safe} />
-          </View>
-          <View style={styles.profilesBentoMeta}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>
-              {t('homeCatalogTitle')}
-            </Text>
-            <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
-              {catalogSubtitleText}
-            </Text>
-          </View>
-          <View
-            style={[styles.managePill, { backgroundColor: colors.safeSoft }]}
-          >
-            <Text style={[styles.managePillText, { color: colors.safeText }]}>
-              {t('homeCatalogOpen')}
-            </Text>
-          </View>
-        </BentoCard>
-
-        {/* Scheda Anteprima Semaforo & Sicurezza */}
-        <BentoCard style={styles.sectionCard}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
             {t('bentoVerdictTitle')}
           </Text>
           <View style={styles.badgesStack}>
@@ -291,19 +349,34 @@ export default function HomeScreen() {
               color={colors.textSecondary}
               style={styles.safetyIcon}
             />
-            <Text style={[styles.safetyText, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.safetyText,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
+            >
               {t('safetyNotice')}
             </Text>
           </View>
         </BentoCard>
 
-        {/* Scheda Preferenze: Tema & Lingua */}
+        {/* Scheda Preferenze: Tema, Lingua & Rivedi presentazione */}
         <BentoCard style={styles.sectionCard}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { color: colors.text, fontFamily: fonts.display },
+            ]}
+          >
             {t('preferencesTitle')}
           </Text>
 
-          <Text style={[styles.controlLabel, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              styles.controlLabel,
+              { color: colors.textSecondary, fontFamily: fonts.semiBold },
+            ]}
+          >
             {t('themeLabel')}
           </Text>
           <View
@@ -330,7 +403,7 @@ export default function HomeScreen() {
                     styles.segmentButton,
                     selected && {
                       backgroundColor: colors.surface,
-                      borderColor: colors.border,
+                      borderColor: colors.borderStrong,
                     },
                   ]}
                 >
@@ -339,7 +412,7 @@ export default function HomeScreen() {
                       styles.segmentText,
                       {
                         color: selected ? colors.primary : colors.textSecondary,
-                        fontWeight: selected ? '700' : '500',
+                        fontFamily: selected ? fonts.bold : fonts.medium,
                       },
                     ]}
                   >
@@ -354,7 +427,7 @@ export default function HomeScreen() {
             style={[
               styles.controlLabel,
               styles.controlLabelSpaced,
-              { color: colors.textSecondary },
+              { color: colors.textSecondary, fontFamily: fonts.semiBold },
             ]}
           >
             {t('languageLabel')}
@@ -383,7 +456,7 @@ export default function HomeScreen() {
                     styles.segmentButton,
                     selected && {
                       backgroundColor: colors.surface,
-                      borderColor: colors.border,
+                      borderColor: colors.borderStrong,
                     },
                   ]}
                 >
@@ -392,7 +465,7 @@ export default function HomeScreen() {
                       styles.segmentText,
                       {
                         color: selected ? colors.primary : colors.textSecondary,
-                        fontWeight: selected ? '700' : '500',
+                        fontFamily: selected ? fonts.bold : fonts.medium,
                       },
                     ]}
                   >
@@ -402,14 +475,76 @@ export default function HomeScreen() {
               );
             })}
           </View>
+
+          {/* Pulsante Rivedi presentazione */}
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              router.push({
+                pathname: '/onboarding',
+                params: { replay: '1' },
+              });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('homeReplayIntroButton')}. ${t('homeReplayIntroHint')}`}
+            style={[
+              styles.replayRow,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.replayIconWrap,
+                { backgroundColor: colors.primarySoft },
+              ]}
+            >
+              <Ionicons name="sparkles" size={17} color={colors.primary} />
+            </View>
+            <View style={styles.replayTextWrap}>
+              <Text
+                style={[
+                  styles.replayTitle,
+                  { color: colors.text, fontFamily: fonts.bold },
+                ]}
+              >
+                {t('homeReplayIntroButton')}
+              </Text>
+              <Text
+                style={[
+                  styles.replayHint,
+                  { color: colors.textSecondary, fontFamily: fonts.regular },
+                ]}
+              >
+                {t('homeReplayIntroHint')}
+              </Text>
+            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={colors.textMuted}
+            />
+          </Pressable>
         </BentoCard>
 
         {/* Scheda Privacy e Cancellazione GDPR */}
         <BentoCard style={styles.sectionCard}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { color: colors.text, fontFamily: fonts.display },
+            ]}
+          >
             {t('privacySectionTitle')}
           </Text>
-          <Text style={[styles.privacyText, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              styles.privacyText,
+              { color: colors.textSecondary, fontFamily: fonts.regular },
+            ]}
+          >
             {t('privacyConsentActive')}
           </Text>
           <Pressable
@@ -424,7 +559,12 @@ export default function HomeScreen() {
             ]}
           >
             <Ionicons name="trash-outline" size={18} color={colors.danger} />
-            <Text style={[styles.wipeButtonText, { color: colors.dangerText }]}>
+            <Text
+              style={[
+                styles.wipeButtonText,
+                { color: colors.dangerText, fontFamily: fonts.bold },
+              ]}
+            >
               {t('wipeDataButton')}
             </Text>
           </Pressable>
@@ -461,33 +601,40 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     paddingBottom: spacing.xxl,
   },
-  header: {
-    gap: spacing.xs,
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
     paddingTop: spacing.xs,
+  },
+  headerTextWrap: {
+    flex: 1,
+    gap: 4,
   },
   brandPill: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
     borderRadius: radius.full,
-    marginBottom: spacing.xs,
+    marginBottom: 2,
   },
   brandPillText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
   title: {
     fontSize: 28,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.4,
   },
   subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
   },
   profilesBentoCard: {
     gap: spacing.md,
@@ -526,15 +673,22 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     flexShrink: 1,
   },
-  offlineCard: {
+  bentoGridRow: {
     flexDirection: 'row',
-    alignItems: 'center',
     gap: spacing.md,
   },
+  bentoHalfCard: {
+    flex: 1,
+    gap: spacing.md,
+    justifyContent: 'space-between',
+  },
+  bentoHalfBody: {
+    gap: 4,
+  },
   miniIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.sm,
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -543,13 +697,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   cardMeta: {
-    fontSize: 13,
+    fontSize: 12,
+    lineHeight: 17,
   },
   sectionCard: {
     gap: spacing.md,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '700',
   },
   badgesStack: {
@@ -597,6 +752,33 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     fontSize: 14,
+  },
+  replayRow: {
+    marginTop: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  replayIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  replayTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  replayTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  replayHint: {
+    fontSize: 12,
   },
   privacyText: {
     fontSize: 13,

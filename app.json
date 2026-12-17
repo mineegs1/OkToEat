@@ -48,7 +48,8 @@
           "photosPermission": "OkToEat accede alla galleria per scegliere le foto dei profili familiari e dei prodotti salvati nel catalogo personale.",
           "cameraPermission": "OkToEat usa la fotocamera per scattare foto ai profili familiari e ai prodotti del catalogo personale."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true,
