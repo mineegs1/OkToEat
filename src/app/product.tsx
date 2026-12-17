@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     Pressable,
@@ -14,12 +14,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
+import { FamilyVerdictSection } from '@/components/FamilyVerdictSection';
 import { TactileButton } from '@/components/TactileButton';
 import { VerdictBadge } from '@/components/VerdictBadge';
+import { translateOffTag } from '@/engine/allergenDictionary';
+import { evaluateProductForFamily } from '@/engine/allergenEngine';
 import { useLanguage } from '@/i18n/LanguageContext';
 import {
-    formatOffTag,
-    getPreferredIngredientsText,
+    getPreferredIngredientsInfo,
     lookupProductByBarcode,
 } from '@/services/openFoodFacts';
 import { useFamily } from '@/store/FamilyContext';
@@ -52,6 +54,29 @@ export default function ProductScreen() {
   useEffect(() => {
     loadProduct(false);
   }, [loadProduct]);
+
+  const evaluation = useMemo(() => {
+    if (result?.status !== 'found') return null;
+    return evaluateProductForFamily(result.product, profiles, language);
+  }, [result, profiles, language]);
+
+  // Vibrazione tattile differenziata in base al verdetto (utilissima per accessibilità)
+  useEffect(() => {
+    if (!evaluation || evaluation.profiles.length === 0) return;
+    if (evaluation.overallVerdict === 'danger') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+        () => {}
+      );
+    } else if (evaluation.overallVerdict === 'warning') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(
+        () => {}
+      );
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+        () => {}
+      );
+    }
+  }, [evaluation]);
 
   return (
     <SafeAreaView
@@ -113,14 +138,32 @@ export default function ProductScreen() {
         ) : result?.status === 'found' ? (
           (() => {
             const { product, offlineFallback } = result;
-            const ingredientsText = getPreferredIngredientsText(
+            const ingredientsInfo = getPreferredIngredientsInfo(
               product,
               language
             );
+            const ingredientsText = ingredientsInfo.text;
+            const showOriginalLangBadge =
+              ingredientsInfo.labelLanguage !== null &&
+              ingredientsInfo.labelLanguage !== language;
+            const originalLangLabel =
+              ingredientsInfo.labelLanguage === 'it'
+                ? t('ingredientsOriginalLabelIt')
+                : ingredientsInfo.labelLanguage === 'en'
+                  ? t('ingredientsOriginalLabelEn')
+                  : t('ingredientsOriginalLabelOther');
 
             return (
               <>
-                {/* Scheda Prodotto Principale */}
+                {/* 1. Verdetto Famiglia subito in alto */}
+                {evaluation ? (
+                  <FamilyVerdictSection
+                    evaluation={evaluation}
+                    onAddProfile={() => router.push('/profile-editor')}
+                  />
+                ) : null}
+
+                {/* 2. Scheda Prodotto */}
                 <BentoCard style={styles.heroCard}>
                   <View style={styles.sourceRow}>
                     <View
@@ -251,57 +294,33 @@ export default function ProductScreen() {
                   ) : null}
                 </BentoCard>
 
-                {/* Anteprima connessione Motore Allergeni (Fase 5) */}
+                {/* 3. Lista Ingredienti */}
                 <BentoCard style={styles.sectionCard}>
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                    {t('productPhase5PreviewTitle')}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.sectionBody,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    {t('productPhase5PreviewBody')}
-                  </Text>
-                  {profiles.length > 0 ? (
-                    <View style={styles.profilesRow}>
-                      {profiles.map((p) => (
-                        <View
-                          key={p.id}
+                  <View style={styles.ingredientsHeaderRow}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                      {t('productIngredientsTitle')}
+                    </Text>
+                    {showOriginalLangBadge ? (
+                      <View
+                        style={[
+                          styles.langBadge,
+                          {
+                            backgroundColor: colors.background,
+                            borderColor: colors.border,
+                          },
+                        ]}
+                      >
+                        <Text
                           style={[
-                            styles.profilePill,
-                            {
-                              backgroundColor: colors.background,
-                              borderColor: colors.border,
-                            },
+                            styles.langBadgeText,
+                            { color: colors.textMuted },
                           ]}
                         >
-                          <View
-                            style={[
-                              styles.miniDot,
-                              { backgroundColor: p.avatarColor },
-                            ]}
-                          />
-                          <Text
-                            style={[
-                              styles.profilePillText,
-                              { color: colors.text },
-                            ]}
-                          >
-                            {p.name}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  ) : null}
-                </BentoCard>
-
-                {/* Lista Ingredienti */}
-                <BentoCard style={styles.sectionCard}>
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                    {t('productIngredientsTitle')}
-                  </Text>
+                          {originalLangLabel}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
 
                   {product.hasIngredientsData && ingredientsText ? (
                     <Text
@@ -330,7 +349,7 @@ export default function ProductScreen() {
                   )}
                 </BentoCard>
 
-                {/* Tag Allergeni & Tracce da Open Food Facts */}
+                {/* 4. Tag Allergeni & Tracce tradotti nella lingua dell'app */}
                 <BentoCard style={styles.sectionCard}>
                   <Text style={[styles.sectionTitle, { color: colors.text }]}>
                     {t('productAllergensTagsTitle')}
@@ -351,7 +370,7 @@ export default function ProductScreen() {
                               { color: colors.dangerText },
                             ]}
                           >
-                            {formatOffTag(tag)}
+                            {translateOffTag(tag, language)}
                           </Text>
                         </View>
                       ))}
@@ -389,7 +408,7 @@ export default function ProductScreen() {
                               { color: colors.warningText },
                             ]}
                           >
-                            {formatOffTag(tag)}
+                            {translateOffTag(tag, language)}
                           </Text>
                         </View>
                       ))}
@@ -403,7 +422,7 @@ export default function ProductScreen() {
                   )}
                 </BentoCard>
 
-                {/* Attribuzione Open Food Facts ODbL + Avviso Sicurezza */}
+                {/* Attribuzione Open Food Facts ODbL */}
                 <Text
                   style={[styles.attributionText, { color: colors.textMuted }]}
                 >
@@ -577,6 +596,23 @@ const styles = StyleSheet.create({
   sectionCard: {
     gap: spacing.sm,
   },
+  ingredientsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  langBadge: {
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  langBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
@@ -595,30 +631,6 @@ const styles = StyleSheet.create({
   missingIngredientsWrap: {
     gap: spacing.sm,
   },
-  profilesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 4,
-  },
-  profilePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: radius.full,
-    borderWidth: 1,
-  },
-  miniDot: {
-    width: 10,
-    height: 10,
-    borderRadius: radius.full,
-  },
-  profilePillText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
   tagsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -632,7 +644,6 @@ const styles = StyleSheet.create({
   tagText: {
     fontSize: 13,
     fontWeight: '600',
-    textTransform: 'capitalize',
   },
   mutedText: {
     fontSize: 13,

@@ -1,7 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import {
+    Alert,
+    BackHandler,
     KeyboardAvoidingView,
     Platform,
     Pressable,
@@ -31,6 +34,8 @@ export default function ProfileEditorScreen() {
   const { t } = useLanguage();
   const { profiles, saveProfile, removeProfile } = useFamily();
 
+  const [isDirty, setIsDirty] = useState(false);
+
   const existing = profileId
     ? profiles.find((p) => p.id === profileId)
     : undefined;
@@ -38,6 +43,40 @@ export default function ProfileEditorScreen() {
   const defaultColor =
     existing?.avatarColor ??
     AVATAR_COLORS[profiles.length % AVATAR_COLORS.length];
+
+  const requestExit = useCallback(() => {
+    if (!isDirty) {
+      router.back();
+      return;
+    }
+
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(
+      () => {}
+    );
+
+    Alert.alert(t('unsavedChangesTitle'), t('unsavedChangesBody'), [
+      { text: t('unsavedChangesStay'), style: 'cancel' },
+      {
+        text: t('unsavedChangesDiscard'),
+        style: 'destructive',
+        onPress: () => {
+          router.back();
+        },
+      },
+    ]);
+  }, [isDirty, router, t]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (!isDirty) return false;
+        requestExit();
+        return true;
+      }
+    );
+    return () => subscription.remove();
+  }, [isDirty, requestExit]);
 
   const handleSave = async (values: ProfileFormSubmitValues) => {
     await saveProfile({
@@ -65,6 +104,7 @@ export default function ProfileEditorScreen() {
       style={[styles.safeArea, { backgroundColor: colors.background }]}
       edges={['top', 'bottom']}
     >
+      <Stack.Screen options={{ gestureEnabled: !isDirty }} />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -77,7 +117,7 @@ export default function ProfileEditorScreen() {
           <Pressable
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
-              router.back();
+              requestExit();
             }}
             accessibilityRole="button"
             style={styles.backRow}
@@ -102,6 +142,7 @@ export default function ProfileEditorScreen() {
             submitLabel={t('saveProfileButton')}
             onSubmit={handleSave}
             onDelete={handleDelete}
+            onDirtyChange={setIsDirty}
           />
         </ScrollView>
       </KeyboardAvoidingView>

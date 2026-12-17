@@ -25,6 +25,69 @@ const OFF_FIELDS = [
   'categories_tags',
 ].join(',');
 
+const ITALIAN_INGREDIENT_MARKERS = [
+  'zucchero',
+  'farina',
+  'frumento',
+  'olio',
+  'latte',
+  'sale',
+  'acqua',
+  'lievito',
+  'nocciole',
+  'burro',
+  'uova',
+  'estratto',
+  'polvere',
+  'emulsionanti',
+  'lecitine',
+  'soia',
+  'cacao',
+  'senza',
+  'grasso',
+  'grassa',
+  'scremato',
+  'intero',
+  'proteine',
+  'aromi',
+  'amido',
+  'lattosio',
+  'ingredienti',
+] as const;
+
+const ENGLISH_INGREDIENT_MARKERS = [
+  'sugar',
+  'flour',
+  'wheat',
+  'oil',
+  'milk',
+  'salt',
+  'water',
+  'yeast',
+  'hazelnuts',
+  'butter',
+  'eggs',
+  'extract',
+  'powder',
+  'emulsifier',
+  'emulsifiers',
+  'lecithin',
+  'lecithins',
+  'soy',
+  'soya',
+  'cocoa',
+  'skimmed',
+  'whole',
+  'fat',
+  'protein',
+  'proteins',
+  'flavouring',
+  'flavoring',
+  'starch',
+  'lactose',
+  'ingredients',
+] as const;
+
 interface OffApiProduct {
   code?: string;
   product_name?: string;
@@ -46,6 +109,13 @@ interface OffApiProduct {
 interface OffApiResponse {
   status?: number;
   product?: OffApiProduct;
+}
+
+export type LabelLanguage = 'it' | 'en' | 'other';
+
+export interface IngredientsDisplayInfo {
+  text: string | null;
+  labelLanguage: LabelLanguage | null;
 }
 
 export function sanitizeBarcode(raw: string): string {
@@ -109,22 +179,76 @@ function mapOffProduct(barcode: string, raw: OffApiProduct): Product {
   };
 }
 
+export function detectIngredientsLanguage(
+  text: string,
+  fallback: LabelLanguage
+): LabelLanguage {
+  const words = new Set(
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .split(/[^a-z]+/)
+      .filter((w) => w.length > 0)
+  );
+
+  let itScore = 0;
+  for (const marker of ITALIAN_INGREDIENT_MARKERS) {
+    if (words.has(marker)) itScore += 1;
+  }
+
+  let enScore = 0;
+  for (const marker of ENGLISH_INGREDIENT_MARKERS) {
+    if (words.has(marker)) enScore += 1;
+  }
+
+  if (itScore >= 1 && enScore === 0) return 'it';
+  if (enScore >= 1 && itScore === 0) return 'en';
+  if (itScore >= 2 && itScore > enScore) return 'it';
+  if (enScore >= 2 && enScore > itScore) return 'en';
+
+  return fallback;
+}
+
+export function getPreferredIngredientsInfo(
+  product: Product,
+  language: Language
+): IngredientsDisplayInfo {
+  const orderedCandidates: { text: string | null; fieldLang: LabelLanguage }[] =
+    language === 'it'
+      ? [
+          { text: product.ingredientsTextIt, fieldLang: 'it' },
+          { text: product.ingredientsTextFallback, fieldLang: 'other' },
+          { text: product.ingredientsTextEn, fieldLang: 'en' },
+        ]
+      : [
+          { text: product.ingredientsTextEn, fieldLang: 'en' },
+          { text: product.ingredientsTextIt, fieldLang: 'it' },
+          { text: product.ingredientsTextFallback, fieldLang: 'other' },
+        ];
+
+  const available = orderedCandidates
+    .filter((c): c is { text: string; fieldLang: LabelLanguage } =>
+      Boolean(c.text && c.text.trim().length > 0)
+    )
+    .map((c) => ({
+      text: c.text,
+      labelLanguage: detectIngredientsLanguage(c.text, c.fieldLang),
+    }));
+
+  if (available.length === 0) {
+    return { text: null, labelLanguage: null };
+  }
+
+  const exactMatch = available.find((item) => item.labelLanguage === language);
+  return exactMatch ?? available[0];
+}
+
 export function getPreferredIngredientsText(
   product: Product,
   language: Language
 ): string | null {
-  if (language === 'it') {
-    return (
-      product.ingredientsTextIt ??
-      product.ingredientsTextFallback ??
-      product.ingredientsTextEn
-    );
-  }
-  return (
-    product.ingredientsTextEn ??
-    product.ingredientsTextFallback ??
-    product.ingredientsTextIt
-  );
+  return getPreferredIngredientsInfo(product, language).text;
 }
 
 export function formatOffTag(tag: string): string {

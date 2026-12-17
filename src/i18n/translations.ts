@@ -134,9 +134,6 @@ const it = {
   productAllergensTagsTitle: 'Allergeni dichiarati (Open Food Facts)',
   productTracesTagsTitle: 'Possibili tracce dichiarate',
   productNoneDeclared: 'Nessuno segnalato nei tag',
-  productPhase5PreviewTitle: 'Semaforo allergeni famiglia · Fase 5',
-  productPhase5PreviewBody:
-    'Nel prossimo passo collegheremo il motore deterministico di regole per mostrare subito Rosso, Giallo o Verde per ogni familiare.',
   productNotFoundTitle: 'Prodotto non trovato',
   productNotFoundBody:
     'Questo codice a barre non è presente su Open Food Facts. Nella Fase 6 potrai fotografare l’etichetta con OCR per analizzare gli ingredienti.',
@@ -147,6 +144,42 @@ const it = {
   productScanAnother: 'Scansiona un altro prodotto',
   productOffAttribution:
     'Dati prodotto da Open Food Facts (licenza ODbL). Controlla sempre l’etichetta fisica.',
+
+  // Fase 5 — Motore Allergeni & Verdetto Famiglia
+  familyVerdictTitle: 'Chi può mangiarlo in famiglia',
+  familyVerdictNoProfilesTitle: 'Nessun profilo configurato',
+  familyVerdictNoProfilesBody:
+    'Aggiungi almeno un profilo familiare per vedere subito il semaforo personalizzato.',
+  familyVerdictAddProfile: 'Crea profilo',
+  overallDangerTitle: 'Attenzione: non adatto ad alcuni familiari',
+  overallWarningTitle: 'Verifica richiesta: tracce o dati incompleti',
+  overallSafeTitle: 'Nessun allergene rilevato per la famiglia',
+  profileVerdictDanger: 'Non adatto',
+  profileVerdictWarning: 'Attenzione',
+  profileVerdictSafe: 'Nessun allergene rilevato',
+  matchReasonIngredient: 'Trovato negli ingredienti:',
+  matchReasonTag: 'Dichiarato nei tag allergeni:',
+  matchReasonTraceText: 'Possibili tracce nell’etichetta:',
+  matchReasonTraceTag: 'Possibili tracce dichiarate:',
+  profileReasonIncomplete:
+    'Ingredienti mancanti o incompleti: impossibile confermare l’assenza di allergeni.',
+  profileReasonSafe:
+    'Nessun allergene del profilo rilevato nei dati disponibili.',
+  verdictCountDanger: 'No',
+  verdictCountWarning: 'Dubbio',
+  verdictCountSafe: 'OK*',
+
+  // Fase 5.1 — Rifiniture sicurezza & UX
+  matchReasonLactoseResidual:
+    'Prodotto delattosato (possibili residui di lattosio):',
+  ingredientsOriginalLabelIt: 'Etichetta originale (IT)',
+  ingredientsOriginalLabelEn: 'Etichetta originale (EN)',
+  ingredientsOriginalLabelOther: 'Etichetta originale',
+  unsavedChangesTitle: 'Uscire senza salvare?',
+  unsavedChangesBody:
+    'Hai modificato questo profilo senza salvare. Se esci ora le modifiche andranno perse.',
+  unsavedChangesStay: 'Resta',
+  unsavedChangesDiscard: 'Esci senza salvare',
 } as const;
 
 export type TranslationKey = keyof typeof it;
@@ -283,9 +316,6 @@ const en: Record<TranslationKey, string> = {
   productAllergensTagsTitle: 'Declared allergens (Open Food Facts)',
   productTracesTagsTitle: 'Declared possible traces',
   productNoneDeclared: 'None listed in tags',
-  productPhase5PreviewTitle: 'Family allergen verdicts · Phase 5',
-  productPhase5PreviewBody:
-    'In the next phase we will connect the deterministic rules engine to show Red, Yellow, or Green for each family member.',
   productNotFoundTitle: 'Product not found',
   productNotFoundBody:
     'This barcode is not in Open Food Facts yet. In Phase 6 you will be able to photograph the label with OCR to analyze ingredients.',
@@ -296,6 +326,41 @@ const en: Record<TranslationKey, string> = {
   productScanAnother: 'Scan another product',
   productOffAttribution:
     'Product data from Open Food Facts (ODbL license). Always double-check the physical label.',
+
+  // Phase 5 — Allergen Engine & Family Verdicts
+  familyVerdictTitle: 'Who can eat this in your family',
+  familyVerdictNoProfilesTitle: 'No family profiles yet',
+  familyVerdictNoProfilesBody:
+    'Add at least one family profile to see personalized traffic-light verdicts.',
+  familyVerdictAddProfile: 'Create profile',
+  overallDangerTitle: 'Warning: unsuitable for some family members',
+  overallWarningTitle: 'Check required: traces or incomplete data',
+  overallSafeTitle: 'No allergens detected for your family',
+  profileVerdictDanger: 'Avoid',
+  profileVerdictWarning: 'Caution',
+  profileVerdictSafe: 'No allergen detected',
+  matchReasonIngredient: 'Found in ingredients:',
+  matchReasonTag: 'Declared in allergen tags:',
+  matchReasonTraceText: 'Possible traces on label:',
+  matchReasonTraceTag: 'Declared possible traces:',
+  profileReasonIncomplete:
+    'Missing or incomplete ingredients: cannot confirm allergen absence.',
+  profileReasonSafe: 'No profile allergens detected in available data.',
+  verdictCountDanger: 'Avoid',
+  verdictCountWarning: 'Caution',
+  verdictCountSafe: 'OK*',
+
+  // Phase 5.1 — Safety & UX polish
+  matchReasonLactoseResidual:
+    'Lactose-free dairy (possible residual lactose):',
+  ingredientsOriginalLabelIt: 'Original label (IT)',
+  ingredientsOriginalLabelEn: 'Original label (EN)',
+  ingredientsOriginalLabelOther: 'Original label',
+  unsavedChangesTitle: 'Leave without saving?',
+  unsavedChangesBody:
+    'You have unsaved changes to this profile. If you leave now, they will be lost.',
+  unsavedChangesStay: 'Stay',
+  unsavedChangesDiscard: 'Discard changes',
 };
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     Alert,
     Pressable,
@@ -41,6 +41,18 @@ interface ProfileFormProps {
   submitLabel: string;
   onSubmit: (values: ProfileFormSubmitValues) => Promise<void> | void;
   onDelete?: () => Promise<void> | void;
+  onDirtyChange?: (isDirty: boolean) => void;
+}
+
+function serializeAllergens(list: ProfileAllergen[]): string {
+  return JSON.stringify(
+    list.map((item) => ({
+      catalogId: item.catalogId,
+      customName: item.customName,
+      severity: item.severity,
+      avoidTraces: item.avoidTraces,
+    }))
+  );
 }
 
 export function ProfileForm({
@@ -50,6 +62,7 @@ export function ProfileForm({
   submitLabel,
   onSubmit,
   onDelete,
+  onDirtyChange,
 }: ProfileFormProps) {
   const { colors } = useTheme();
   const { language, t } = useLanguage();
@@ -61,6 +74,30 @@ export function ProfileForm({
   const [nameError, setNameError] = useState<string | null>(null);
   const [customError, setCustomError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  const initialAllergensKey = useMemo(
+    () => serializeAllergens(initialAllergens),
+    [initialAllergens]
+  );
+
+  const isDirty = useMemo(() => {
+    if (name.trim() !== initialName.trim()) return true;
+    if (avatarColor !== initialAvatarColor) return true;
+    if (customInput.trim().length > 0) return true;
+    return serializeAllergens(allergens) !== initialAllergensKey;
+  }, [
+    name,
+    initialName,
+    avatarColor,
+    initialAvatarColor,
+    customInput,
+    allergens,
+    initialAllergensKey,
+  ]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const severityOptions: { value: AllergenSeverity; label: string }[] = [
     { value: 'intolerance', label: t('severityIntolerance') },
@@ -404,7 +441,6 @@ export function ProfileForm({
                   </Pressable>
                 </View>
 
-                {/* Selettore gravità */}
                 <View
                   style={[
                     styles.severityRow,
@@ -456,7 +492,6 @@ export function ProfileForm({
                   })}
                 </View>
 
-                {/* Switch tracce */}
                 <View style={styles.tracesRow}>
                   <View style={styles.tracesTextWrap}>
                     <Text style={[styles.tracesLabel, { color: colors.text }]}>
