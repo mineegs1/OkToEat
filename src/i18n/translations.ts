@@ -6,13 +6,8 @@ const it = {
   homeGreeting: 'Pronto per la spesa',
   scanButton: 'Scansiona prodotto',
   scanSubtitle: 'Inquadra il codice a barre o inseriscilo a mano',
-  scanComingSoonTitle: 'Scanner in arrivo nella Fase 4',
-  scanComingSoonBody:
-    'Qui si aprirà la fotocamera con torcia, lettura codici a barre e analisi allergeni.',
   bentoProfilesTitle: 'Profili famiglia',
-  bentoProfilesValue: 'In arrivo · Fase 3',
   bentoOfflineTitle: 'Modalità offline',
-  bentoOfflineValue: 'Pronta · SQLite',
   bentoVerdictTitle: 'Anteprima semaforo sicurezza',
   verdictDanger: 'Contiene allergene',
   verdictWarning: 'Possibili tracce o dubbi',
@@ -25,9 +20,6 @@ const it = {
   themeLight: 'Chiaro',
   themeDark: 'Scuro',
   languageLabel: 'Lingua',
-  tabHome: 'Home',
-  tabProfiles: 'Famiglia',
-  tabList: 'Spesa',
 
   // Fase 3 — Onboarding & GDPR
   onboardingStepBadge1: 'Passo 1 di 2 · Privacy GDPR',
@@ -107,6 +99,54 @@ const it = {
   wipeDataConfirmBody:
     'Tutti i profili familiari, gli allergeni e il consenso GDPR verranno eliminati definitivamente da questo telefono.',
   wipeDataConfirmAction: 'Elimina tutto',
+
+  // Fase 4 — Scanner & Open Food Facts
+  homeOfflineCountEmpty: 'Nessun prodotto ancora in cache',
+  homeOfflineCountSingle: '1 prodotto pronto offline',
+  homeOfflineCountPlural: 'prodotti pronti offline',
+  scannerTitle: 'Scanner codice a barre',
+  scannerHint: 'Inquadra il codice a barre dentro il riquadro',
+  scannerTorchOn: 'Torcia accesa',
+  scannerTorchOff: 'Torcia',
+  scannerManualButton: 'Inserisci a mano',
+  scannerPermissionTitle: 'Serve l’accesso alla fotocamera',
+  scannerPermissionBody:
+    'OkToEat usa la fotocamera solo per scansionare i codici a barre e, nella Fase 6, fotografare le etichette degli ingredienti.',
+  scannerPermissionButton: 'Consenti fotocamera',
+  scannerManualTitle: 'Inserisci codice a barre',
+  scannerManualSubtitle:
+    'Digita le 8–14 cifre stampate sotto il codice a barre.',
+  scannerManualPlaceholder: 'Es. 8000500310427',
+  scannerManualSearch: 'Cerca prodotto',
+  scannerInvalidBarcode:
+    'Inserisci un codice a barre valido (da 8 a 14 cifre).',
+  productLoading: 'Ricerca prodotto su Open Food Facts...',
+  productSourceOnline: 'Open Food Facts · Online',
+  productSourceCache: 'Cache locale · Offline',
+  productOfflineFallback:
+    'Connessione assente: mostrati gli ultimi dati salvati sul telefono.',
+  productRefreshButton: 'Aggiorna',
+  productBarcodeLabel: 'Codice a barre',
+  productIngredientsTitle: 'Ingredienti rilevati',
+  productIngredientsMissingTitle: 'Ingredienti mancanti o incompleti',
+  productIngredientsMissingBody:
+    'Nei dati disponibili manca l’elenco completo degli ingredienti. Per sicurezza questo prodotto non potrà mai ricevere un semaforo verde. Nella Fase 6 potrai fotografare l’etichetta (OCR).',
+  productAllergensTagsTitle: 'Allergeni dichiarati (Open Food Facts)',
+  productTracesTagsTitle: 'Possibili tracce dichiarate',
+  productNoneDeclared: 'Nessuno segnalato nei tag',
+  productPhase5PreviewTitle: 'Semaforo allergeni famiglia · Fase 5',
+  productPhase5PreviewBody:
+    'Nel prossimo passo collegheremo il motore deterministico di regole per mostrare subito Rosso, Giallo o Verde per ogni familiare.',
+  productNotFoundTitle: 'Prodotto non trovato',
+  productNotFoundBody:
+    'Questo codice a barre non è presente su Open Food Facts. Nella Fase 6 potrai fotografare l’etichetta con OCR per analizzare gli ingredienti.',
+  productNetworkErrorTitle: 'Connessione non disponibile',
+  productNetworkErrorBody:
+    'Impossibile contattare Open Food Facts e questo prodotto non è ancora salvato nella cache offline.',
+  productRetryButton: 'Riprova',
+  productScanAnother: 'Scansiona un altro prodotto',
+  productOffAttribution:
+    'Dati prodotto da Open Food Facts (licenza ODbL). Controlla sempre l’etichetta fisica.',
 } as const;
 
 export type TranslationKey = keyof typeof it;
@@ -117,13 +157,8 @@ const en: Record<TranslationKey, string> = {
   homeGreeting: 'Ready to shop',
   scanButton: 'Scan product',
   scanSubtitle: 'Point at a barcode or enter it manually',
-  scanComingSoonTitle: 'Scanner coming in Phase 4',
-  scanComingSoonBody:
-    'This will open the camera with flashlight, barcode scanning, and allergen analysis.',
   bentoProfilesTitle: 'Family profiles',
-  bentoProfilesValue: 'Coming · Phase 3',
   bentoOfflineTitle: 'Offline mode',
-  bentoOfflineValue: 'Ready · SQLite',
   bentoVerdictTitle: 'Safety traffic-light preview',
   verdictDanger: 'Contains allergen',
   verdictWarning: 'Possible traces or unclear',
@@ -136,9 +171,6 @@ const en: Record<TranslationKey, string> = {
   themeLight: 'Light',
   themeDark: 'Dark',
   languageLabel: 'Language',
-  tabHome: 'Home',
-  tabProfiles: 'Family',
-  tabList: 'List',
 
   // Phase 3 — Onboarding & GDPR
   onboardingStepBadge1: 'Step 1 of 2 · GDPR Privacy',
@@ -218,6 +250,52 @@ const en: Record<TranslationKey, string> = {
   wipeDataConfirmBody:
     'All family profiles, allergens, and GDPR consent will be permanently deleted from this device.',
   wipeDataConfirmAction: 'Delete everything',
+
+  // Phase 4 — Scanner & Open Food Facts
+  homeOfflineCountEmpty: 'No products cached yet',
+  homeOfflineCountSingle: '1 product ready offline',
+  homeOfflineCountPlural: 'products ready offline',
+  scannerTitle: 'Barcode scanner',
+  scannerHint: 'Align the barcode inside the frame',
+  scannerTorchOn: 'Torch on',
+  scannerTorchOff: 'Torch',
+  scannerManualButton: 'Enter manually',
+  scannerPermissionTitle: 'Camera access needed',
+  scannerPermissionBody:
+    'OkToEat uses the camera only to scan barcodes and, in Phase 6, photograph ingredient labels.',
+  scannerPermissionButton: 'Allow camera',
+  scannerManualTitle: 'Enter barcode',
+  scannerManualSubtitle: 'Type the 8–14 digits printed below the barcode.',
+  scannerManualPlaceholder: 'E.g. 8000500310427',
+  scannerManualSearch: 'Look up product',
+  scannerInvalidBarcode: 'Enter a valid barcode (8 to 14 digits).',
+  productLoading: 'Looking up product on Open Food Facts...',
+  productSourceOnline: 'Open Food Facts · Online',
+  productSourceCache: 'Local cache · Offline',
+  productOfflineFallback:
+    'No internet connection: showing the latest data saved on this phone.',
+  productRefreshButton: 'Refresh',
+  productBarcodeLabel: 'Barcode',
+  productIngredientsTitle: 'Detected ingredients',
+  productIngredientsMissingTitle: 'Missing or incomplete ingredients',
+  productIngredientsMissingBody:
+    'Available data does not include the full ingredient list. For safety, this product can never get a green light. In Phase 6 you will be able to scan the label (OCR).',
+  productAllergensTagsTitle: 'Declared allergens (Open Food Facts)',
+  productTracesTagsTitle: 'Declared possible traces',
+  productNoneDeclared: 'None listed in tags',
+  productPhase5PreviewTitle: 'Family allergen verdicts · Phase 5',
+  productPhase5PreviewBody:
+    'In the next phase we will connect the deterministic rules engine to show Red, Yellow, or Green for each family member.',
+  productNotFoundTitle: 'Product not found',
+  productNotFoundBody:
+    'This barcode is not in Open Food Facts yet. In Phase 6 you will be able to photograph the label with OCR to analyze ingredients.',
+  productNetworkErrorTitle: 'Connection unavailable',
+  productNetworkErrorBody:
+    'Could not reach Open Food Facts and this product is not saved in your offline cache yet.',
+  productRetryButton: 'Try again',
+  productScanAnother: 'Scan another product',
+  productOffAttribution:
+    'Product data from Open Food Facts (ODbL license). Always double-check the physical label.',
 };
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {

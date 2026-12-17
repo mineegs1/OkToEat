@@ -1,6 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
 import { GDPR_POLICY_VERSION } from '@/data/allergensCatalog';
+import { type Product } from '@/types/product';
 import {
     type AllergenSeverity,
     type CatalogAllergenId,
@@ -36,6 +37,16 @@ interface ConsentRow {
   policy_version: string;
 }
 
+interface CachedProductRow {
+  barcode: string;
+  payload_json: string;
+  fetched_at: string;
+}
+
+interface CountRow {
+  total: number;
+}
+
 async function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
     dbPromise = (async () => {
@@ -66,6 +77,12 @@ async function getDb(): Promise<SQLite.SQLiteDatabase> {
           severity TEXT NOT NULL,
           avoid_traces INTEGER NOT NULL DEFAULT 0,
           FOREIGN KEY (profile_id) REFERENCES family_profiles(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS cached_products (
+          barcode TEXT PRIMARY KEY NOT NULL,
+          payload_json TEXT NOT NULL,
+          fetched_at TEXT NOT NULL
         );
       `);
       return db;
@@ -200,11 +217,60 @@ export async function deleteProfile(profileId: string): Promise<void> {
   await db.runAsync('DELETE FROM family_profiles WHERE id = ?', [profileId]);
 }
 
+export async function getCachedProduct(
+  barcode: string
+): Promise<Product | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<CachedProductRow>(
+    'SELECT barcode, payload_json, fetched_at FROM cached_products WHERE barcode = ?',
+    [barcode]
+  );
+
+  if (!row) return null;
+
+  try {
+    const parsed = JSON.parse(row.payload_json) as Product;
+    return {
+      ...parsed,
+      fetchedAt: row.fetched_at,
+      source: 'cache',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCachedProduct(product: Product): Promise<void> {
+  const db = await getDb();
+  const toStore: Product = {
+    ...product,
+    source: 'cache',
+  };
+
+  await db.runAsync(
+    `INSERT INTO cached_products (barcode, payload_json, fetched_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(barcode) DO UPDATE SET
+       payload_json = excluded.payload_json,
+       fetched_at = excluded.fetched_at`,
+    [product.barcode, JSON.stringify(toStore), product.fetchedAt]
+  );
+}
+
+export async function getCachedProductsCount(): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<CountRow>(
+    'SELECT COUNT(*) AS total FROM cached_products'
+  );
+  return row?.total ?? 0;
+}
+
 export async function deleteAllUserData(): Promise<void> {
   const db = await getDb();
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM profile_allergens');
     await db.runAsync('DELETE FROM family_profiles');
     await db.runAsync('DELETE FROM gdpr_consent');
+    await db.runAsync('DELETE FROM cached_products');
   });
 }

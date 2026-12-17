@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -14,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BentoCard } from '@/components/BentoCard';
 import { TactileButton } from '@/components/TactileButton';
 import { VerdictBadge } from '@/components/VerdictBadge';
+import { getCachedProductsCount } from '@/db/database';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { type Language } from '@/i18n/translations';
 import { useFamily } from '@/store/FamilyContext';
@@ -25,6 +27,21 @@ export default function HomeScreen() {
   const { colors, preference, setPreference } = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const { profiles, wipeAllData } = useFamily();
+  const [cachedCount, setCachedCount] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      getCachedProductsCount()
+        .then((count) => {
+          if (active) setCachedCount(count);
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
 
   const themeOptions: { value: ThemePreference; label: string }[] = [
     { value: 'system', label: t('themeSystem') },
@@ -44,9 +61,12 @@ export default function HomeScreen() {
         ? t('homeProfilesSingle')
         : `${profiles.length} ${t('homeProfilesPlural')}`;
 
-  const handleScanPress = () => {
-    Alert.alert(t('scanComingSoonTitle'), t('scanComingSoonBody'));
-  };
+  const offlineCountText =
+    cachedCount === 0
+      ? t('homeOfflineCountEmpty')
+      : cachedCount === 1
+        ? t('homeOfflineCountSingle')
+        : `${cachedCount} ${t('homeOfflineCountPlural')}`;
 
   const handleWipeAllData = () => {
     Alert.alert(t('wipeDataConfirmTitle'), t('wipeDataConfirmBody'), [
@@ -56,6 +76,7 @@ export default function HomeScreen() {
         style: 'destructive',
         onPress: async () => {
           await wipeAllData();
+          setCachedCount(0);
           Haptics.notificationAsync(
             Haptics.NotificationFeedbackType.Warning
           ).catch(() => {});
@@ -94,7 +115,7 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {/* Scheda Bento Principale: Profili famiglia (interattiva) */}
+        {/* Scheda Bento Principale: Profili famiglia */}
         <BentoCard
           onPress={() => router.push('/profiles')}
           accessibilityLabel={`${t('bentoProfilesTitle')}. ${profilesCountText}`}
@@ -155,7 +176,7 @@ export default function HomeScreen() {
           ) : null}
         </BentoCard>
 
-        {/* Scheda Modalità Offline */}
+        {/* Scheda Modalità Offline (contatore reale SQLite) */}
         <BentoCard style={styles.offlineCard}>
           <View style={[styles.miniIcon, { backgroundColor: colors.safeSoft }]}>
             <Ionicons name="cloud-offline" size={20} color={colors.safe} />
@@ -164,8 +185,8 @@ export default function HomeScreen() {
             <Text style={[styles.cardTitle, { color: colors.text }]}>
               {t('bentoOfflineTitle')}
             </Text>
-            <Text style={[styles.cardMeta, { color: colors.textMuted }]}>
-              {t('bentoOfflineValue')}
+            <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
+              {offlineCountText}
             </Text>
           </View>
         </BentoCard>
@@ -335,7 +356,7 @@ export default function HomeScreen() {
         </BentoCard>
       </ScrollView>
 
-      {/* Zona pollice in basso: pulsante grande per uso con una mano */}
+      {/* Zona pollice in basso */}
       <View
         style={[
           styles.bottomDock,
@@ -349,7 +370,7 @@ export default function HomeScreen() {
           title={t('scanButton')}
           subtitle={t('scanSubtitle')}
           icon="barcode-outline"
-          onPress={handleScanPress}
+          onPress={() => router.push('/scanner')}
         />
       </View>
     </SafeAreaView>
