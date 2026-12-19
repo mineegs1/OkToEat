@@ -17,8 +17,5 @@
 - [x] **Fase 6:** OCR etichette, Alternative sicure, Catalogo personale & Foto (conferma obbligatoria OCR, filtro ingredienti, foto profili e copertine prodotti)
 - [x] **Fase 7:** Cronologia, preferiti, lista spesa condivisa & Supabase (codice famiglia `OKTO-XXXX`, merge offline/cloud, 24 test verdi con Vitest)
 - [x] **Restyling Identità & Ingresso ("Oki l'Alleato"):** tema unico, font Fredoka + Plus Jakarta Sans, mascotte SVG Oki, splash animata, 4 slide introduttive + GDPR ridisegnato + "Rivedi presentazione", restyling completo di tutte le schermate
-- [ ] **Fase 8:** Portfolio GitHub, icona app nativa (`app.json`), accessibilità finale & build APK Android (in corso)
-- [ ] **Extra finale:** Supporto Web/PWA su Vercel
-
-## Prossimo passo
-- Completare i file Portfolio (`README.md`, `.env.example`, `supabase/schema.sql`), configurare icona/splash in `app.json`, fare il check accessibilità/lint finale e preparare `eas.json` per l'APK Android.
+- [x] **Fase 8:** Portfolio GitHub, icona app nativa (`app.json`), accessibilità finale & build APK Android (in corso)
+- [x] **Extra finale:** Supporto Web/PWA su Vercel
