@@ -17,7 +17,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  useAnimatedValue,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BentoCard } from '@/components/BentoCard';
 import { OkiMascot } from '@/components/OkiMascot';
 import { TactileButton } from '@/components/TactileButton';
+import { useAnimatedValue } from '@/hooks/useAnimatedValue';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { isValidBarcode, sanitizeBarcode } from '@/services/openFoodFacts';
 import { useTheme } from '@/theme/ThemeContext';

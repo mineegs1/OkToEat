@@ -7,12 +7,13 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  useAnimatedValue,
   View,
 } from 'react-native';
 
+import { useAnimatedValue } from '@/hooks/useAnimatedValue';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
+
 
 interface TactileButtonProps {
   title: string;

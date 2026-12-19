@@ -5,14 +5,15 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  useAnimatedValue,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 
+import { useAnimatedValue } from '@/hooks/useAnimatedValue';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
+
 
 interface BentoCardProps {
   children: React.ReactNode;

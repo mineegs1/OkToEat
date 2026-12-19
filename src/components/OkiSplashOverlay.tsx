@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-    Animated,
-    Easing,
-    Platform,
-    StyleSheet,
-    Text,
-    useAnimatedValue,
-    View,
+  Animated,
+  Easing,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import { OkiMascot } from '@/components/OkiMascot';
+import { useAnimatedValue } from '@/hooks/useAnimatedValue';
 import { useTheme } from '@/theme/ThemeContext';
+
 
 interface OkiSplashOverlayProps {
   isAppReady: boolean;
