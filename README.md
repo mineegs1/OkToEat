@@ -1,5 +1,7 @@
 # OkToEat
 
+**Demo Web Live:** https://oktoeat-six.vercel.app/onboarding
+
 **OkToEat** è un'app mobile offline-first per controllare allergeni e intolleranze alimentari per tutta la famiglia in pochi secondi, pensata per essere usata con una mano sola in corsia.
 
 ## Funzionalità principali
@@ -30,3 +32,4 @@
 ```bash
 npm install
 npx expo start
+
