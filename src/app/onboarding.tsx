@@ -35,9 +35,10 @@ import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
 
 type OnboardingPhase = 'slides' | 'gdpr' | 'profile';
+type ExtendedSlideKey = OnboardingSlideVariant | 'recipes';
 
 interface IntroSlide {
-  key: OnboardingSlideVariant;
+  key: ExtendedSlideKey;
   title: string;
   body: string;
   isSafetySlide?: boolean;
@@ -60,6 +61,7 @@ export default function OnboardingScreen() {
   const [consentError, setConsentError] = useState<string | null>(null);
 
   const flatListRef = useRef<FlatList<IntroSlide>>(null);
+  const isIt = language === 'it';
 
   const slides = useMemo<IntroSlide[]>(
     () => [
@@ -79,13 +81,22 @@ export default function OnboardingScreen() {
         body: t('introSlide3Body'),
       },
       {
+        key: 'recipes',
+        title: isIt
+          ? 'Ricette sicure su misura'
+          : 'Tailored safe recipes',
+        body: isIt
+          ? 'Filtra i piatti in base alle allergie, scopri subito se ogni ricetta è adatta ai tuoi profili e aggiungi gli ingredienti alla spesa.'
+          : 'Filter dishes by allergies, see instantly whether each recipe fits your profiles, and add ingredients to your shopping list.',
+      },
+      {
         key: 'label',
         title: t('introSlide4Title'),
         body: t('introSlide4Body'),
         isSafetySlide: true,
       },
     ],
-    [t]
+    [t, isIt]
   );
 
   const isLastSlide = slideIndex === slides.length - 1;
@@ -100,7 +111,6 @@ export default function OnboardingScreen() {
       }
       return;
     }
-    // "Salta" o fine slide porta SEMPRE alla schermata GDPR (non saltabile)
     setPhase('gdpr');
   };
 
@@ -149,7 +159,7 @@ export default function OnboardingScreen() {
     router.replace('/');
   };
 
-  // --- FASE A: 4 slide scorrevoli di presentazione ---
+  // --- FASE A: 5 slide scorrevoli di presentazione ---
   if (phase === 'slides') {
     const illustrationWidth = Math.min(300, Math.max(230, width - 64));
 
@@ -158,7 +168,6 @@ export default function OnboardingScreen() {
         style={[styles.safeArea, { backgroundColor: colors.background }]}
         edges={['top', 'bottom']}
       >
-        {/* Barra superiore: marchio Oki + lingua + Salta */}
         <View style={styles.slidesTopBar}>
           <View style={styles.brandInline}>
             <OkiMascot
@@ -221,7 +230,6 @@ export default function OnboardingScreen() {
           </View>
         </View>
 
-        {/* Pagine scorrevoli */}
         <FlatList
           ref={flatListRef}
           data={slides}
@@ -239,10 +247,114 @@ export default function OnboardingScreen() {
           renderItem={({ item }) => (
             <View style={[styles.slidePage, { width }]}>
               <View style={styles.slideIllustrationWrap}>
-                <OnboardingIllustration
-                  variant={item.key}
-                  width={illustrationWidth}
-                />
+                {item.key === 'recipes' ? (
+                  <View
+                    style={[
+                      styles.recipesIllustrationCard,
+                      {
+                        width: illustrationWidth,
+                        backgroundColor: colors.surface,
+                        borderColor: colors.borderStrong,
+                      },
+                    ]}
+                  >
+                    <View style={styles.recipesIllustHeader}>
+                      <OkiMascot
+                        size={54}
+                        mood="happy"
+                        showBadge
+                        badgeColor={colors.primary}
+                      />
+                      <View
+                        style={[
+                          styles.recipesIllustBadge,
+                          {
+                            backgroundColor: colors.safeSoft,
+                            borderColor: colors.safeBorder,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={15}
+                          color={colors.safe}
+                        />
+                        <Text
+                          style={[
+                            styles.recipesIllustBadgeText,
+                            { color: colors.safeText, fontFamily: fonts.bold },
+                          ]}
+                        >
+                          {isIt ? 'Adatta a tutti' : 'Safe for all'}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View
+                      style={[
+                        styles.recipesIllustRow,
+                        {
+                          backgroundColor: colors.surfaceElevated,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="restaurant"
+                        size={18}
+                        color={colors.primary}
+                      />
+                      <Text
+                        style={[
+                          styles.recipesIllustText,
+                          { color: colors.text, fontFamily: fonts.bold },
+                        ]}
+                      >
+                        {isIt
+                          ? 'Bowl quinoa e avocado'
+                          : 'Quinoa & avocado bowl'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.recipesIllustTags}>
+                      <View
+                        style={[
+                          styles.recipesIllustTag,
+                          { backgroundColor: colors.accentSoft },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.recipesIllustTagText,
+                            { color: colors.accent, fontFamily: fonts.bold },
+                          ]}
+                        >
+                          {isIt ? 'Senza glutine' : 'Gluten-free'}
+                        </Text>
+                      </View>
+                      <View
+                        style={[
+                          styles.recipesIllustTag,
+                          { backgroundColor: colors.primarySoft },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.recipesIllustTagText,
+                            { color: colors.primary, fontFamily: fonts.bold },
+                          ]}
+                        >
+                          {isIt ? 'Senza lattosio' : 'Lactose-free'}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                ) : (
+                  <OnboardingIllustration
+                    variant={item.key}
+                    width={illustrationWidth}
+                  />
+                )}
               </View>
 
               <View style={styles.slideTextBlock}>
@@ -301,7 +413,6 @@ export default function OnboardingScreen() {
           )}
         />
 
-        {/* Indicatori di pagina + Pulsante Avanti */}
         <View style={styles.slidesFooter}>
           <View
             style={styles.dotsRow}
@@ -375,7 +486,6 @@ export default function OnboardingScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Barra superiore: badge passo + switch lingua */}
           <View style={styles.topRow}>
             <View
               style={[
@@ -695,7 +805,6 @@ const styles = StyleSheet.create({
   },
   brandName: {
     fontSize: 20,
-    fontWeight: '700',
     letterSpacing: -0.3,
   },
   slidesTopRight: {
@@ -709,7 +818,6 @@ const styles = StyleSheet.create({
   },
   skipButtonText: {
     fontSize: 14,
-    fontWeight: '700',
   },
   slidePage: {
     flex: 1,
@@ -722,6 +830,55 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  recipesIllustrationCard: {
+    borderRadius: radius.xl,
+    borderWidth: 1.5,
+    borderBottomWidth: 4,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  recipesIllustHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  recipesIllustBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  recipesIllustBadgeText: {
+    fontSize: 12,
+  },
+  recipesIllustRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  recipesIllustText: {
+    fontSize: 14,
+  },
+  recipesIllustTags: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  recipesIllustTag: {
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: radius.full,
+  },
+  recipesIllustTagText: {
+    fontSize: 12,
+  },
   slideTextBlock: {
     width: '100%',
     alignItems: 'center',
@@ -730,7 +887,6 @@ const styles = StyleSheet.create({
   slideTitle: {
     fontSize: 26,
     lineHeight: 32,
-    fontWeight: '700',
     textAlign: 'center',
     letterSpacing: -0.3,
   },
@@ -792,7 +948,6 @@ const styles = StyleSheet.create({
   },
   stepBadgeText: {
     fontSize: 12,
-    fontWeight: '700',
   },
   langPill: {
     flexDirection: 'row',
@@ -805,7 +960,6 @@ const styles = StyleSheet.create({
   },
   langPillText: {
     fontSize: 13,
-    fontWeight: '700',
   },
   gdprHeaderRow: {
     gap: spacing.md,
@@ -830,7 +984,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 25,
     lineHeight: 31,
-    fontWeight: '700',
     letterSpacing: -0.3,
   },
   subtitle: {
@@ -859,7 +1012,6 @@ const styles = StyleSheet.create({
   },
   pointTitle: {
     fontSize: 15,
-    fontWeight: '700',
   },
   pointDesc: {
     fontSize: 13,
@@ -899,6 +1051,5 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     fontSize: 13,
-    fontWeight: '600',
   },
 });

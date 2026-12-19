@@ -11,7 +11,6 @@ if (!fs.existsSync(htmlPath)) {
 
 let html = fs.readFileSync(htmlPath, 'utf8');
 
-// Abilita la gestione corretta dell'area attorno a notch / Dynamic Island
 if (!html.includes('viewport-fit=cover')) {
   html = html.replace(
     /(<meta[^>]*name=["']viewport["'][^>]*content=["'][^"']*)["']/i,
@@ -26,17 +25,11 @@ const pwaTags = `
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="OkToEat" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="theme-color" content="#F6F8FC" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0D111A" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F6F8FC" />
   <style>
     html, body {
       background-color: #F6F8FC;
       overscroll-behavior: none;
-    }
-    @media (prefers-color-scheme: dark) {
-      html, body {
-        background-color: #0D111A;
-      }
     }
   </style>
 `;

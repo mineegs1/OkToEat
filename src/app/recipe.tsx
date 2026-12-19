@@ -1,0 +1,882 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { BentoCard } from '@/components/BentoCard';
+import { OkiMascot } from '@/components/OkiMascot';
+import { ProfileAvatar } from '@/components/ProfileAvatar';
+import { TactileButton } from '@/components/TactileButton';
+import { VerdictBadge } from '@/components/VerdictBadge';
+import { getCatalogAllergen } from '@/data/allergensCatalog';
+import {
+    evaluateRecipeForFamily,
+    getRecipeById,
+    getRecipeCategoryLabel,
+} from '@/data/recipesCatalog';
+import { upsertShoppingItemsBatch } from '@/db/database';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { createLocalId, useFamily } from '@/store/FamilyContext';
+import { useTheme } from '@/theme/ThemeContext';
+import { radius, spacing } from '@/theme/tokens';
+import { type CatalogAllergenId } from '@/types/profile';
+import { type ShoppingItem } from '@/types/shopping';
+
+export default function RecipeDetailScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ id?: string }>();
+  const { colors, fonts } = useTheme();
+  const { language, t } = useLanguage();
+  const { profiles } = useFamily();
+
+  const isIt = language === 'it';
+  const [addedToShopping, setAddedToShopping] = useState(false);
+
+  const recipe = params.id ? getRecipeById(params.id) : undefined;
+
+  const evaluation = useMemo(() => {
+    if (!recipe) return null;
+    return evaluateRecipeForFamily(recipe, profiles, language);
+  }, [recipe, profiles, language]);
+
+  const conflictingAllergenIds = useMemo(() => {
+    const set = new Set<CatalogAllergenId>();
+    if (!evaluation) return set;
+    for (const verdict of evaluation.perProfile) {
+      for (const id of verdict.matchedAllergenIds) {
+        set.add(id);
+      }
+    }
+    return set;
+  }, [evaluation]);
+
+  const relevantSubstitutions = useMemo(() => {
+    if (!recipe?.substitutions) return [];
+    if (conflictingAllergenIds.size === 0) return recipe.substitutions;
+    return recipe.substitutions.filter((sub) =>
+      conflictingAllergenIds.has(sub.allergenId)
+    );
+  }, [recipe, conflictingAllergenIds]);
+
+  const handleAddIngredientsToShopping = async () => {
+    if (!recipe) return;
+    const now = new Date().toISOString();
+    const items: ShoppingItem[] = recipe.ingredients.map((ing) => ({
+      id: createLocalId('shop'),
+      name: `${ing.name[language]} (${ing.quantity[language]})`,
+      barcode: null,
+      checked: false,
+      updatedAt: now,
+    }));
+
+    await upsertShoppingItemsBatch(items);
+    setAddedToShopping(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+      () => {}
+    );
+  };
+
+  if (!recipe || !evaluation) {
+    return (
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: colors.background }]}
+        edges={['top', 'bottom']}
+      >
+        <View style={styles.notFoundContainer}>
+          <OkiMascot size={64} mood="inspect" />
+          <Text
+            style={[
+              styles.title,
+              { color: colors.text, fontFamily: fonts.displayBold },
+            ]}
+          >
+            {isIt ? 'Ricetta non trovata' : 'Recipe not found'}
+          </Text>
+          <TactileButton
+            title={isIt ? 'Torna alle ricette' : 'Back to recipes'}
+            icon="arrow-back"
+            onPress={() => router.replace('/recipes' as Href)}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const overallLabel =
+    profiles.length === 0
+      ? isIt
+        ? 'Crea un profilo per la verifica personalizzata'
+        : 'Create a profile for personalized checks'
+      : evaluation.overallLevel === 'safe'
+        ? isIt
+          ? 'Adatta a tutta la famiglia'
+          : 'Safe for the whole family'
+        : evaluation.overallLevel === 'warning'
+          ? isIt
+            ? 'Attenzione: possibili tracce'
+            : 'Caution: possible traces'
+          : isIt
+            ? 'Contiene allergeni per uno o più profili'
+            : 'Contains allergens for one or more profiles';
+
+  return (
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['top', 'bottom']}
+    >
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Barra superiore */}
+        <Pressable
+          onPress={() => {
+            Haptics.selectionAsync().catch(() => {});
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace('/recipes' as Href);
+            }
+          }}
+          accessibilityRole="button"
+          style={styles.backRow}
+        >
+          <Ionicons name="chevron-back" size={20} color={colors.primary} />
+          <Text
+            style={[
+              styles.backText,
+              { color: colors.primary, fontFamily: fonts.bold },
+            ]}
+          >
+            {t('backButton')}
+          </Text>
+        </Pressable>
+
+        {/* Hero Ricetta */}
+        <BentoCard style={styles.heroCard}>
+          <View style={styles.heroTopRow}>
+            <View
+              style={[
+                styles.heroIconWrap,
+                { backgroundColor: `${recipe.accentColor}1A` },
+              ]}
+            >
+              <Ionicons
+                name={recipe.icon}
+                size={28}
+                color={recipe.accentColor}
+              />
+            </View>
+            <View style={styles.heroTitleWrap}>
+              <Text
+                style={[
+                  styles.categoryTag,
+                  { color: colors.primary, fontFamily: fonts.bold },
+                ]}
+              >
+                {getRecipeCategoryLabel(recipe.category, language)}
+              </Text>
+              <Text
+                style={[
+                  styles.title,
+                  { color: colors.text, fontFamily: fonts.displayBold },
+                ]}
+              >
+                {recipe.title[language]}
+              </Text>
+            </View>
+          </View>
+
+          <Text
+            style={[
+              styles.subtitle,
+              { color: colors.textSecondary, fontFamily: fonts.medium },
+            ]}
+          >
+            {recipe.subtitle[language]}
+          </Text>
+
+          <View style={styles.metricsRow}>
+            <View
+              style={[
+                styles.metricPill,
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons name="time-outline" size={15} color={colors.primary} />
+              <Text
+                style={[
+                  styles.metricText,
+                  { color: colors.text, fontFamily: fonts.semiBold },
+                ]}
+              >
+                {recipe.prepMinutes} min
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.metricPill,
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name="people-outline"
+                size={15}
+                color={colors.primary}
+              />
+              <Text
+                style={[
+                  styles.metricText,
+                  { color: colors.text, fontFamily: fonts.semiBold },
+                ]}
+              >
+                {recipe.servings} {isIt ? 'porzioni' : 'servings'}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.metricPill,
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name="speedometer-outline"
+                size={15}
+                color={colors.primary}
+              />
+              <Text
+                style={[
+                  styles.metricText,
+                  { color: colors.text, fontFamily: fonts.semiBold },
+                ]}
+              >
+                {recipe.difficulty === 'easy'
+                  ? isIt
+                    ? 'Facile'
+                    : 'Easy'
+                  : isIt
+                    ? 'Media'
+                    : 'Medium'}
+              </Text>
+            </View>
+          </View>
+        </BentoCard>
+
+        {/* Valutazione per profilo */}
+        <BentoCard style={styles.sectionCard}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { color: colors.text, fontFamily: fonts.display },
+            ]}
+          >
+            {isIt ? 'Compatibilità con i profili' : 'Profile compatibility'}
+          </Text>
+
+          <VerdictBadge
+            level={profiles.length === 0 ? 'warning' : evaluation.overallLevel}
+            label={overallLabel}
+          />
+
+          {profiles.length === 0 ? (
+            <Pressable
+              onPress={() => router.push('/profiles')}
+              style={[
+                styles.addProfileLink,
+                {
+                  backgroundColor: colors.primarySoft,
+                  borderColor: colors.borderStrong,
+                },
+              ]}
+            >
+              <Ionicons name="person-add" size={16} color={colors.primary} />
+              <Text
+                style={[
+                  styles.addProfileLinkText,
+                  { color: colors.primary, fontFamily: fonts.bold },
+                ]}
+              >
+                {isIt ? 'Gestisci profili famiglia' : 'Manage family profiles'}
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={styles.profilesStack}>
+              {evaluation.perProfile.map((verdict) => {
+                const statusColor =
+                  verdict.level === 'danger'
+                    ? colors.dangerText
+                    : verdict.level === 'warning'
+                      ? colors.warningText
+                      : colors.safeText;
+                const statusBg =
+                  verdict.level === 'danger'
+                    ? colors.dangerSoft
+                    : verdict.level === 'warning'
+                      ? colors.warningSoft
+                      : colors.safeSoft;
+                const statusBorder =
+                  verdict.level === 'danger'
+                    ? colors.dangerBorder
+                    : verdict.level === 'warning'
+                      ? colors.warningBorder
+                      : colors.safeBorder;
+
+                const detailLine =
+                  verdict.matchedAllergens.length > 0
+                    ? `${isIt ? 'Contiene:' : 'Contains:'} ${verdict.matchedAllergens.join(', ')}`
+                    : verdict.matchedTraces.length > 0
+                      ? `${isIt ? 'Possibili tracce:' : 'Possible traces:'} ${verdict.matchedTraces.join(', ')}`
+                      : isIt
+                        ? 'Nessun allergene del profilo rilevato'
+                        : 'No profile allergens detected';
+
+                return (
+                  <View
+                    key={verdict.profile.id}
+                    style={[
+                      styles.profileVerdictRow,
+                      {
+                        backgroundColor: colors.surfaceElevated,
+                        borderColor: statusBorder,
+                      },
+                    ]}
+                  >
+                    <ProfileAvatar
+                      name={verdict.profile.name}
+                      avatarColor={verdict.profile.avatarColor}
+                      avatarUri={verdict.profile.avatarUri}
+                      size={36}
+                      borderColor={colors.border}
+                    />
+                    <View style={styles.profileVerdictMeta}>
+                      <Text
+                        style={[
+                          styles.profileName,
+                          { color: colors.text, fontFamily: fonts.bold },
+                        ]}
+                      >
+                        {verdict.profile.name}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.profileDetail,
+                          { color: colors.textSecondary, fontFamily: fonts.medium },
+                        ]}
+                      >
+                        {detailLine}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.statusTag,
+                        { backgroundColor: statusBg, borderColor: statusBorder },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.statusTagText,
+                          { color: statusColor, fontFamily: fonts.bold },
+                        ]}
+                      >
+                        {verdict.level === 'danger'
+                          ? isIt
+                            ? 'Evita'
+                            : 'Avoid'
+                          : verdict.level === 'warning'
+                            ? isIt
+                              ? 'Tracce'
+                              : 'Traces'
+                            : isIt
+                              ? 'Adatta'
+                              : 'Safe'}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+        </BentoCard>
+
+        {/* Consigli di sostituzione di Oki */}
+        {relevantSubstitutions.length > 0 ? (
+          <BentoCard style={styles.sectionCard}>
+            <View style={styles.tipHeaderRow}>
+              <OkiMascot size={36} mood="happy" />
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.text, fontFamily: fonts.display },
+                ]}
+              >
+                {isIt
+                  ? 'Come adattarla in sicurezza'
+                  : 'How to adapt it safely'}
+              </Text>
+            </View>
+            <View style={styles.tipsStack}>
+              {relevantSubstitutions.map((sub) => {
+                const label =
+                  getCatalogAllergen(sub.allergenId)?.labels[language] ??
+                  sub.allergenId;
+                return (
+                  <View
+                    key={sub.allergenId}
+                    style={[
+                      styles.tipBox,
+                      {
+                        backgroundColor: colors.primarySoft,
+                        borderColor: colors.borderStrong,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.tipAllergen,
+                        { color: colors.primary, fontFamily: fonts.bold },
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.tipBody,
+                        { color: colors.text, fontFamily: fonts.medium },
+                      ]}
+                    >
+                      {sub.tip[language]}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </BentoCard>
+        ) : null}
+
+        {/* Ingredienti */}
+        <BentoCard style={styles.sectionCard}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { color: colors.text, fontFamily: fonts.display },
+            ]}
+          >
+            {isIt ? 'Ingredienti' : 'Ingredients'}
+          </Text>
+
+          <View style={styles.ingredientsList}>
+            {recipe.ingredients.map((ing, idx) => {
+              const hasConflict = Boolean(
+                ing.allergenIds?.some((id) => conflictingAllergenIds.has(id))
+              );
+
+              return (
+                <View
+                  key={`${ing.name.it}-${idx}`}
+                  style={[
+                    styles.ingredientRow,
+                    {
+                      borderBottomColor: colors.border,
+                      backgroundColor: hasConflict
+                        ? colors.dangerSoft
+                        : 'transparent',
+                    },
+                    hasConflict && styles.ingredientRowAlert,
+                  ]}
+                >
+                  <View style={styles.ingredientLeft}>
+                    <Ionicons
+                      name={
+                        hasConflict
+                          ? 'alert-circle'
+                          : 'checkmark-circle-outline'
+                      }
+                      size={17}
+                      color={hasConflict ? colors.danger : colors.accent}
+                    />
+                    <Text
+                      style={[
+                        styles.ingredientName,
+                        {
+                          color: hasConflict ? colors.dangerText : colors.text,
+                          fontFamily: hasConflict ? fonts.bold : fonts.medium,
+                        },
+                      ]}
+                    >
+                      {ing.name[language]}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      styles.ingredientQty,
+                      {
+                        color: hasConflict
+                          ? colors.dangerText
+                          : colors.textSecondary,
+                        fontFamily: fonts.semiBold,
+                      },
+                    ]}
+                  >
+                    {ing.quantity[language]}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
+          <Pressable
+            onPress={handleAddIngredientsToShopping}
+            disabled={addedToShopping}
+            accessibilityRole="button"
+            style={[
+              styles.addShoppingBtn,
+              {
+                backgroundColor: addedToShopping
+                  ? colors.safeSoft
+                  : colors.primarySoft,
+                borderColor: addedToShopping
+                  ? colors.safeBorder
+                  : colors.borderStrong,
+              },
+            ]}
+          >
+            <Ionicons
+              name={addedToShopping ? 'checkmark-circle' : 'basket-outline'}
+              size={18}
+              color={addedToShopping ? colors.safe : colors.primary}
+            />
+            <Text
+              style={[
+                styles.addShoppingBtnText,
+                {
+                  color: addedToShopping ? colors.safeText : colors.primary,
+                  fontFamily: fonts.bold,
+                },
+              ]}
+            >
+              {addedToShopping
+                ? isIt
+                  ? 'Ingredienti aggiunti alla Spesa'
+                  : 'Ingredients added to Groceries'
+                : isIt
+                  ? 'Aggiungi tutti gli ingredienti alla Spesa'
+                  : 'Add all ingredients to Groceries'}
+            </Text>
+          </Pressable>
+        </BentoCard>
+
+        {/* Procedimento */}
+        <BentoCard style={styles.sectionCard}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { color: colors.text, fontFamily: fonts.display },
+            ]}
+          >
+            {isIt ? 'Preparazione' : 'Directions'}
+          </Text>
+
+          <View style={styles.stepsStack}>
+            {recipe.steps[language].map((step, index) => (
+              <View key={index} style={styles.stepRow}>
+                <View
+                  style={[
+                    styles.stepNumber,
+                    { backgroundColor: colors.primarySoft },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.stepNumberText,
+                      { color: colors.primary, fontFamily: fonts.bold },
+                    ]}
+                  >
+                    {index + 1}
+                  </Text>
+                </View>
+                <Text
+                  style={[
+                    styles.stepText,
+                    { color: colors.text, fontFamily: fonts.regular },
+                  ]}
+                >
+                  {step}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </BentoCard>
+
+        {/* Nota sicurezza */}
+        <View
+          style={[
+            styles.safetyBox,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <Ionicons
+            name="information-circle"
+            size={18}
+            color={colors.textSecondary}
+            style={styles.safetyIcon}
+          />
+          <Text
+            style={[
+              styles.safetyText,
+              { color: colors.textSecondary, fontFamily: fonts.medium },
+            ]}
+          >
+            {isIt
+              ? 'Verifica sempre le etichette degli ingredienti confezionati che utilizzi per escludere contaminazioni crociate.'
+              : 'Always double-check packaged ingredient labels to rule out cross-contamination.'}
+          </Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
+  notFoundContainer: {
+    flex: 1,
+    padding: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.lg,
+  },
+  scrollContent: {
+    padding: spacing.lg,
+    gap: spacing.lg,
+    paddingBottom: spacing.xxl,
+  },
+  backRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    paddingVertical: 4,
+  },
+  backText: {
+    fontSize: 15,
+  },
+  heroCard: {
+    gap: spacing.md,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  heroIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  categoryTag: {
+    fontSize: 12,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  title: {
+    fontSize: 22,
+    lineHeight: 28,
+  },
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  metricPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  metricText: {
+    fontSize: 12,
+  },
+  sectionCard: {
+    gap: spacing.md,
+  },
+  sectionTitle: {
+    fontSize: 17,
+  },
+  addProfileLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 11,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+  },
+  addProfileLinkText: {
+    fontSize: 14,
+  },
+  profilesStack: {
+    gap: spacing.sm,
+  },
+  profileVerdictRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+  },
+  profileVerdictMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  profileName: {
+    fontSize: 14,
+  },
+  profileDetail: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  statusTag: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  statusTagText: {
+    fontSize: 12,
+  },
+  tipHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  tipsStack: {
+    gap: spacing.sm,
+  },
+  tipBox: {
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    gap: 4,
+  },
+  tipAllergen: {
+    fontSize: 13,
+  },
+  tipBody: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  ingredientsList: {
+    gap: 4,
+  },
+  ingredientRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingVertical: 9,
+    paddingHorizontal: 6,
+    borderBottomWidth: 1,
+  },
+  ingredientRowAlert: {
+    borderRadius: radius.sm,
+    borderBottomWidth: 0,
+    marginVertical: 2,
+  },
+  ingredientLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  ingredientName: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 19,
+  },
+  ingredientQty: {
+    fontSize: 13,
+  },
+  addShoppingBtn: {
+    minHeight: 46,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
+  addShoppingBtnText: {
+    fontSize: 14,
+  },
+  stepsStack: {
+    gap: spacing.md,
+  },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+  },
+  stepNumber: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  stepNumberText: {
+    fontSize: 13,
+  },
+  stepText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  safetyBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  safetyIcon: {
+    marginTop: 1,
+  },
+  safetyText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+});

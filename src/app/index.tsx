@@ -1,15 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
@@ -19,20 +11,21 @@ import { TactileButton } from '@/components/TactileButton';
 import { VerdictBadge } from '@/components/VerdictBadge';
 import { getAllCachedProducts, getShoppingItems } from '@/db/database';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { type Language } from '@/i18n/translations';
 import { useFamily } from '@/store/FamilyContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { radius, spacing, type ThemePreference } from '@/theme/tokens';
+import { radius, spacing } from '@/theme/tokens';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { colors, fonts, preference, setPreference } = useTheme();
-  const { language, setLanguage, t } = useLanguage();
-  const { profiles, wipeAllData } = useFamily();
+  const { colors, fonts } = useTheme();
+  const { language, t } = useLanguage();
+  const { profiles } = useFamily();
   const [cachedCount, setCachedCount] = useState(0);
   const [ocrCount, setOcrCount] = useState(0);
   const [shoppingTotal, setShoppingTotal] = useState(0);
   const [shoppingRemaining, setShoppingRemaining] = useState(0);
+
+  const isIt = language === 'it';
 
   useFocusEffect(
     useCallback(() => {
@@ -56,17 +49,6 @@ export default function HomeScreen() {
       };
     }, [])
   );
-
-  const themeOptions: { value: ThemePreference; label: string }[] = [
-    { value: 'system', label: t('themeSystem') },
-    { value: 'light', label: t('themeLight') },
-    { value: 'dark', label: t('themeDark') },
-  ];
-
-  const languageOptions: { value: Language; label: string }[] = [
-    { value: 'it', label: 'Italiano' },
-    { value: 'en', label: 'English' },
-  ];
 
   const profilesCountText =
     profiles.length === 0
@@ -100,30 +82,10 @@ export default function HomeScreen() {
           ? t('homeShoppingSingle')
           : `${shoppingRemaining} ${t('homeShoppingPlural')}`;
 
-  const handleWipeAllData = () => {
-    Alert.alert(t('wipeDataConfirmTitle'), t('wipeDataConfirmBody'), [
-      { text: t('cancelButton'), style: 'cancel' },
-      {
-        text: t('wipeDataConfirmAction'),
-        style: 'destructive',
-        onPress: async () => {
-          await wipeAllData();
-          setCachedCount(0);
-          setOcrCount(0);
-          setShoppingTotal(0);
-          setShoppingRemaining(0);
-          Haptics.notificationAsync(
-            Haptics.NotificationFeedbackType.Warning
-          ).catch(() => {});
-        },
-      },
-    ]);
-  };
-
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: colors.background }]}
-      edges={['top', 'bottom']}
+      edges={['top']}
     >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -177,6 +139,14 @@ export default function HomeScreen() {
             badgeColor={colors.primary}
           />
         </View>
+
+        {/* Azione principale */}
+        <TactileButton
+          title={t('scanButton')}
+          subtitle={t('scanSubtitle')}
+          icon="barcode-outline"
+          onPress={() => router.push('/scanner')}
+        />
 
         {/* Scheda Bento Principale: Profili famiglia */}
         <BentoCard
@@ -254,48 +224,61 @@ export default function HomeScreen() {
           ) : null}
         </BentoCard>
 
-        {/* Griglia Bento asimmetrica: Lista spesa + Catalogo offline */}
-        <View style={styles.bentoGridRow}>
-          <BentoCard
-            onPress={() => router.push('/shopping-list')}
-            accessibilityLabel={`${t('homeShoppingTitle')}. ${shoppingSubtitleText}`}
-            style={styles.bentoHalfCard}
-          >
+        {/* Scheda rapida Ricette sicure */}
+        <BentoCard
+          onPress={() => router.replace('/recipes' as Href)}
+          accessibilityLabel={
+            isIt
+              ? 'Ricette su misura. Scopri piatti filtrati per i tuoi profili.'
+              : 'Tailored recipes. Discover dishes filtered for your profiles.'
+          }
+          style={styles.recipesBannerCard}
+        >
+          <View style={styles.recipesBannerRow}>
             <View
-              style={[styles.miniIcon, { backgroundColor: colors.warningSoft }]}
+              style={[styles.miniIcon, { backgroundColor: colors.safeSoft }]}
             >
-              <Ionicons name="cart" size={20} color={colors.warning} />
+              <Ionicons name="restaurant" size={20} color={colors.safe} />
             </View>
-            <View style={styles.bentoHalfBody}>
+            <View style={styles.profilesBentoMeta}>
               <Text
                 style={[
                   styles.cardTitle,
                   { color: colors.text, fontFamily: fonts.bold },
                 ]}
               >
-                {t('homeShoppingTitle')}
+                {isIt ? 'Ricette sicure' : 'Safe recipes'}
               </Text>
               <Text
                 style={[
                   styles.cardMeta,
                   { color: colors.textSecondary, fontFamily: fonts.medium },
                 ]}
-                numberOfLines={2}
               >
-                {shoppingSubtitleText}
+                {isIt
+                  ? 'Filtrate per allergie e verificate per ogni profilo'
+                  : 'Filtered by allergies and verified per profile'}
               </Text>
             </View>
-          </BentoCard>
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={colors.textMuted}
+            />
+          </View>
+        </BentoCard>
 
+        {/* Griglia Bento: Dispensa + Spesa */}
+        <View style={styles.bentoGridRow}>
           <BentoCard
-            onPress={() => router.push('/catalog')}
-            accessibilityLabel={`${t('homeCatalogTitle')}. ${catalogSubtitleText}`}
+            onPress={() => router.replace('/catalog')}
+            accessibilityLabel={`${isIt ? 'Dispensa' : 'Pantry'}. ${catalogSubtitleText}`}
             style={styles.bentoHalfCard}
           >
             <View
               style={[styles.miniIcon, { backgroundColor: colors.accentSoft }]}
             >
-              <Ionicons name="albums" size={20} color={colors.accent} />
+              <Ionicons name="archive" size={20} color={colors.accent} />
             </View>
             <View style={styles.bentoHalfBody}>
               <Text
@@ -304,7 +287,7 @@ export default function HomeScreen() {
                   { color: colors.text, fontFamily: fonts.bold },
                 ]}
               >
-                {t('homeCatalogTitle')}
+                {isIt ? 'Dispensa' : 'Pantry'}
               </Text>
               <Text
                 style={[
@@ -317,9 +300,40 @@ export default function HomeScreen() {
               </Text>
             </View>
           </BentoCard>
+
+          <BentoCard
+            onPress={() => router.replace('/shopping-list')}
+            accessibilityLabel={`${t('homeShoppingTitle')}. ${shoppingSubtitleText}`}
+            style={styles.bentoHalfCard}
+          >
+            <View
+              style={[styles.miniIcon, { backgroundColor: colors.warningSoft }]}
+            >
+              <Ionicons name="basket" size={20} color={colors.warning} />
+            </View>
+            <View style={styles.bentoHalfBody}>
+              <Text
+                style={[
+                  styles.cardTitle,
+                  { color: colors.text, fontFamily: fonts.bold },
+                ]}
+              >
+                {isIt ? 'Spesa' : 'Groceries'}
+              </Text>
+              <Text
+                style={[
+                  styles.cardMeta,
+                  { color: colors.textSecondary, fontFamily: fonts.medium },
+                ]}
+                numberOfLines={2}
+              >
+                {shoppingSubtitleText}
+              </Text>
+            </View>
+          </BentoCard>
         </View>
 
-        {/* Scheda Anteprima Semaforo & Sicurezza (tono serio) */}
+        {/* Scheda Anteprima Semaforo & Sicurezza */}
         <BentoCard style={styles.sectionCard}>
           <Text
             style={[
@@ -359,235 +373,7 @@ export default function HomeScreen() {
             </Text>
           </View>
         </BentoCard>
-
-        {/* Scheda Preferenze: Tema, Lingua & Rivedi presentazione */}
-        <BentoCard style={styles.sectionCard}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              { color: colors.text, fontFamily: fonts.display },
-            ]}
-          >
-            {t('preferencesTitle')}
-          </Text>
-
-          <Text
-            style={[
-              styles.controlLabel,
-              { color: colors.textSecondary, fontFamily: fonts.semiBold },
-            ]}
-          >
-            {t('themeLabel')}
-          </Text>
-          <View
-            style={[
-              styles.segmentRow,
-              {
-                backgroundColor: colors.background,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            {themeOptions.map((option) => {
-              const selected = preference === option.value;
-              return (
-                <Pressable
-                  key={option.value}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    setPreference(option.value);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  style={[
-                    styles.segmentButton,
-                    selected && {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.borderStrong,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentText,
-                      {
-                        color: selected ? colors.primary : colors.textSecondary,
-                        fontFamily: selected ? fonts.bold : fonts.medium,
-                      },
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Text
-            style={[
-              styles.controlLabel,
-              styles.controlLabelSpaced,
-              { color: colors.textSecondary, fontFamily: fonts.semiBold },
-            ]}
-          >
-            {t('languageLabel')}
-          </Text>
-          <View
-            style={[
-              styles.segmentRow,
-              {
-                backgroundColor: colors.background,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            {languageOptions.map((option) => {
-              const selected = language === option.value;
-              return (
-                <Pressable
-                  key={option.value}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    setLanguage(option.value);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  style={[
-                    styles.segmentButton,
-                    selected && {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.borderStrong,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentText,
-                      {
-                        color: selected ? colors.primary : colors.textSecondary,
-                        fontFamily: selected ? fonts.bold : fonts.medium,
-                      },
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {/* Pulsante Rivedi presentazione */}
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
-              router.push({
-                pathname: '/onboarding',
-                params: { replay: '1' },
-              });
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`${t('homeReplayIntroButton')}. ${t('homeReplayIntroHint')}`}
-            style={[
-              styles.replayRow,
-              {
-                backgroundColor: colors.surfaceElevated,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            <View
-              style={[
-                styles.replayIconWrap,
-                { backgroundColor: colors.primarySoft },
-              ]}
-            >
-              <Ionicons name="sparkles" size={17} color={colors.primary} />
-            </View>
-            <View style={styles.replayTextWrap}>
-              <Text
-                style={[
-                  styles.replayTitle,
-                  { color: colors.text, fontFamily: fonts.bold },
-                ]}
-              >
-                {t('homeReplayIntroButton')}
-              </Text>
-              <Text
-                style={[
-                  styles.replayHint,
-                  { color: colors.textSecondary, fontFamily: fonts.regular },
-                ]}
-              >
-                {t('homeReplayIntroHint')}
-              </Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={colors.textMuted}
-            />
-          </Pressable>
-        </BentoCard>
-
-        {/* Scheda Privacy e Cancellazione GDPR */}
-        <BentoCard style={styles.sectionCard}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              { color: colors.text, fontFamily: fonts.display },
-            ]}
-          >
-            {t('privacySectionTitle')}
-          </Text>
-          <Text
-            style={[
-              styles.privacyText,
-              { color: colors.textSecondary, fontFamily: fonts.regular },
-            ]}
-          >
-            {t('privacyConsentActive')}
-          </Text>
-          <Pressable
-            onPress={handleWipeAllData}
-            accessibilityRole="button"
-            style={[
-              styles.wipeButton,
-              {
-                backgroundColor: colors.dangerSoft,
-                borderColor: colors.dangerBorder,
-              },
-            ]}
-          >
-            <Ionicons name="trash-outline" size={18} color={colors.danger} />
-            <Text
-              style={[
-                styles.wipeButtonText,
-                { color: colors.dangerText, fontFamily: fonts.bold },
-              ]}
-            >
-              {t('wipeDataButton')}
-            </Text>
-          </Pressable>
-        </BentoCard>
       </ScrollView>
-
-      {/* Zona pollice in basso */}
-      <View
-        style={[
-          styles.bottomDock,
-          {
-            backgroundColor: colors.background,
-            borderTopColor: colors.border,
-          },
-        ]}
-      >
-        <TactileButton
-          title={t('scanButton')}
-          subtitle={t('scanSubtitle')}
-          icon="barcode-outline"
-          onPress={() => router.push('/scanner')}
-        />
-      </View>
     </SafeAreaView>
   );
 }
@@ -624,12 +410,10 @@ const styles = StyleSheet.create({
   },
   brandPillText: {
     fontSize: 12,
-    fontWeight: '700',
     letterSpacing: 0.2,
   },
   title: {
     fontSize: 28,
-    fontWeight: '700',
     letterSpacing: -0.4,
   },
   subtitle: {
@@ -655,7 +439,6 @@ const styles = StyleSheet.create({
   },
   managePillText: {
     fontSize: 13,
-    fontWeight: '700',
   },
   avatarsRow: {
     flexDirection: 'row',
@@ -670,8 +453,15 @@ const styles = StyleSheet.create({
   },
   avatarChipName: {
     fontSize: 13,
-    fontWeight: '600',
     flexShrink: 1,
+  },
+  recipesBannerCard: {
+    paddingVertical: spacing.md,
+  },
+  recipesBannerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
   bentoGridRow: {
     flexDirection: 'row',
@@ -694,7 +484,6 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: '700',
   },
   cardMeta: {
     fontSize: 12,
@@ -705,7 +494,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 17,
-    fontWeight: '700',
   },
   badgesStack: {
     gap: spacing.sm,
@@ -725,82 +513,5 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     lineHeight: 19,
-  },
-  controlLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  controlLabelSpaced: {
-    marginTop: spacing.xs,
-  },
-  segmentRow: {
-    flexDirection: 'row',
-    padding: 4,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    gap: 4,
-  },
-  segmentButton: {
-    flex: 1,
-    minHeight: 42,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'transparent',
-    paddingHorizontal: spacing.sm,
-  },
-  segmentText: {
-    fontSize: 14,
-  },
-  replayRow: {
-    marginTop: spacing.xs,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-  },
-  replayIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  replayTextWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  replayTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  replayHint: {
-    fontSize: 12,
-  },
-  privacyText: {
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  wipeButton: {
-    minHeight: 46,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  wipeButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  bottomDock: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-    borderTopWidth: 1,
   },
 });

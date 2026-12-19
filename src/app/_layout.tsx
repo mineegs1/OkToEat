@@ -17,6 +17,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { BottomTabBar } from '@/components/BottomTabBar';
 import { OkiSplashOverlay } from '@/components/OkiSplashOverlay';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import { FamilyProvider, useFamily } from '@/store/FamilyContext';
@@ -55,12 +56,26 @@ function AppNavigator() {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       {!isLoading ? (
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        />
+        <View style={styles.appShell}>
+          <View style={styles.stackContainer}>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.background },
+              }}
+            >
+              <Stack.Screen name="index" options={{ animation: 'none' }} />
+              <Stack.Screen name="catalog" options={{ animation: 'none' }} />
+              <Stack.Screen name="recipes" options={{ animation: 'none' }} />
+              <Stack.Screen
+                name="shopping-list"
+                options={{ animation: 'none' }}
+              />
+              <Stack.Screen name="settings" options={{ animation: 'none' }} />
+            </Stack>
+          </View>
+          <BottomTabBar />
+        </View>
       ) : null}
       <OkiSplashOverlay
         isAppReady={isAppReady}
@@ -85,6 +100,12 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   root: {
+    flex: 1,
+  },
+  appShell: {
+    flex: 1,
+  },
+  stackContainer: {
     flex: 1,
   },
 });
