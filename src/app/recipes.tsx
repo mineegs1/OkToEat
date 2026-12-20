@@ -3,26 +3,27 @@ import * as Haptics from 'expo-haptics';
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
 import { OkiMascot } from '@/components/OkiMascot';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
+import { RecipePhoto } from '@/components/RecipePhoto';
 import { getCatalogAllergen } from '@/data/allergensCatalog';
 import {
-    evaluateRecipeForFamily,
-    getRecipeCategoryLabel,
-    RECIPE_FILTER_ALLERGENS,
-    RECIPES_CATALOG,
-    type RecipeCategory,
-    type RecipeFamilyEvaluation,
+  evaluateRecipeForFamily,
+  getRecipeCategoryLabel,
+  RECIPE_FILTER_ALLERGENS,
+  RECIPES_CATALOG,
+  type RecipeCategory,
+  type RecipeFamilyEvaluation,
 } from '@/data/recipesCatalog';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useFamily } from '@/store/FamilyContext';
@@ -522,7 +523,7 @@ export default function RecipesScreen() {
           })}
         </ScrollView>
 
-        {/* Lista ricette */}
+        {/* Lista ricette con foto reali */}
         {evaluatedRecipes.length === 0 ? (
           <BentoCard style={styles.emptyCard}>
             <OkiMascot size={56} mood="inspect" />
@@ -583,23 +584,23 @@ export default function RecipesScreen() {
                       params: { id: recipe.id },
                     } as unknown as Href)
                   }
-
                   accessibilityLabel={`${recipe.title[language]}. ${badge.label}`}
                   style={styles.recipeCard}
                 >
-                  <View style={styles.recipeTopRow}>
-                    <View
-                      style={[
-                        styles.recipeIconWrap,
-                        { backgroundColor: `${recipe.accentColor}1A` },
-                      ]}
-                    >
-                      <Ionicons
-                        name={recipe.icon}
-                        size={22}
-                        color={recipe.accentColor}
-                      />
-                    </View>
+                  <RecipePhoto
+                    recipeId={recipe.id}
+                    fallbackSearchTerm={recipe.title.en}
+                    icon={recipe.icon}
+                    accentColor={recipe.accentColor}
+                    height={156}
+                    categoryLabel={getRecipeCategoryLabel(
+                      recipe.category,
+                      language
+                    )}
+                    prepMinutes={recipe.prepMinutes}
+                  />
+
+                  <View style={styles.recipeTitleRow}>
                     <View style={styles.recipeHeaderMeta}>
                       <Text
                         style={[
@@ -609,48 +610,24 @@ export default function RecipesScreen() {
                       >
                         {recipe.title[language]}
                       </Text>
-                      <View style={styles.metaInlineRow}>
-                        <Text
-                          style={[
-                            styles.metaText,
-                            {
-                              color: colors.textSecondary,
-                              fontFamily: fonts.semiBold,
-                            },
-                          ]}
-                        >
-                          {getRecipeCategoryLabel(recipe.category, language)}
-                        </Text>
-                        <Text style={{ color: colors.textMuted }}>·</Text>
-                        <Ionicons
-                          name="time-outline"
-                          size={13}
-                          color={colors.textSecondary}
-                        />
-                        <Text
-                          style={[
-                            styles.metaText,
-                            {
-                              color: colors.textSecondary,
-                              fontFamily: fonts.medium,
-                            },
-                          ]}
-                        >
-                          {recipe.prepMinutes} min
-                        </Text>
-                        <Text style={{ color: colors.textMuted }}>·</Text>
-                        <Text
-                          style={[
-                            styles.metaText,
-                            {
-                              color: colors.textSecondary,
-                              fontFamily: fonts.medium,
-                            },
-                          ]}
-                        >
-                          {recipe.servings} {isIt ? 'porz.' : 'serv.'}
-                        </Text>
-                      </View>
+                      <Text
+                        style={[
+                          styles.metaText,
+                          {
+                            color: colors.textSecondary,
+                            fontFamily: fonts.medium,
+                          },
+                        ]}
+                      >
+                        {recipe.servings} {isIt ? 'porzioni' : 'servings'} ·{' '}
+                        {recipe.difficulty === 'easy'
+                          ? isIt
+                            ? 'Facile'
+                            : 'Easy'
+                          : isIt
+                            ? 'Media'
+                            : 'Medium'}
+                      </Text>
                     </View>
                     <Ionicons
                       name="chevron-forward"
@@ -799,31 +776,19 @@ const styles = StyleSheet.create({
   recipeCard: {
     gap: spacing.sm,
   },
-  recipeTopRow: {
+  recipeTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-  },
-  recipeIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+    gap: spacing.sm,
+    marginTop: 2,
   },
   recipeHeaderMeta: {
     flex: 1,
-    gap: 3,
+    gap: 2,
   },
   recipeTitle: {
-    fontSize: 16,
-    lineHeight: 21,
-  },
-  metaInlineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    flexWrap: 'wrap',
+    fontSize: 17,
+    lineHeight: 22,
   },
   metaText: {
     fontSize: 12,

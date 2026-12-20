@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -11,7 +12,7 @@ import {
 import { OkiMascot } from '@/components/OkiMascot';
 import { useAnimatedValue } from '@/hooks/useAnimatedValue';
 import { useTheme } from '@/theme/ThemeContext';
-
+import { setWebStatusBarOverride } from '@/utils/webStatusBar';
 
 interface OkiSplashOverlayProps {
   isAppReady: boolean;
@@ -41,9 +42,20 @@ export function OkiSplashOverlay({
   const overlayOpacity = useAnimatedValue(1);
   const overlayScale = useAnimatedValue(1);
 
+  const bgColor = isDark ? '#0D111A' : '#3B5BDB';
+
   useEffect(() => {
     onFinishedRef.current = onFinished;
   }, [onFinished]);
+
+  useEffect(() => {
+    if (!hidden) {
+      setWebStatusBarOverride(bgColor, true);
+    }
+    return () => {
+      setWebStatusBarOverride(null);
+    };
+  }, [bgColor, hidden]);
 
   useEffect(() => {
     if (!isAppReady || sequenceStartedRef.current) return;
@@ -77,6 +89,9 @@ export function OkiSplashOverlay({
 
       // 2. Breve pausa leggibile, poi dissolvenza fluida verso l'app
       holdTimer = setTimeout(() => {
+        // Riporta subito la barra di stato al colore del tema mentre la splash sfuma
+        setWebStatusBarOverride(null);
+
         Animated.parallel([
           Animated.timing(overlayOpacity, {
             toValue: 0,
@@ -114,7 +129,6 @@ export function OkiSplashOverlay({
 
   if (hidden) return null;
 
-  const bgColor = isDark ? '#0D111A' : '#3B5BDB';
   const badgeColor = isDark ? '#1E294B' : '#FFFFFF';
   const subtitleColor = isDark
     ? 'rgba(248, 250, 252, 0.78)'
@@ -136,6 +150,7 @@ export function OkiSplashOverlay({
       accessibilityRole="progressbar"
       accessibilityLabel="OkToEat"
     >
+      <StatusBar style="light" />
       <View style={styles.center}>
         <Animated.View
           style={[

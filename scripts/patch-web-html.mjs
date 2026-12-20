@@ -24,14 +24,26 @@ const pwaTags = `
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="OkToEat" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="theme-color" content="#F6F8FC" />
+  <meta name="theme-color" content="#3B5BDB" />
   <style>
     html, body {
-      background-color: #F6F8FC;
+      background-color: #3B5BDB;
       overscroll-behavior: none;
     }
   </style>
+  <script>
+    (function () {
+      try {
+        var pref = window.localStorage.getItem('@oktoeat/theme_preference') || 'light';
+        var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var splashBg = isDark ? '#0D111A' : '#3B5BDB';
+        document.documentElement.style.backgroundColor = splashBg;
+        document.documentElement.style.colorScheme = 'dark';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', splashBg);
+      } catch (e) {}
+    })();
+  </script>
 `;
 
 if (!html.includes('apple-touch-icon')) {

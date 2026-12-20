@@ -2,22 +2,32 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
 import { OkiMascot } from '@/components/OkiMascot';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
+import { RecipePhoto } from '@/components/RecipePhoto';
 import { TactileButton } from '@/components/TactileButton';
 import { VerdictBadge } from '@/components/VerdictBadge';
 import { getCatalogAllergen } from '@/data/allergensCatalog';
 import {
-    evaluateRecipeForFamily,
-    getRecipeById,
-    getRecipeCategoryLabel,
+  evaluateRecipeForFamily,
+  getRecipeById,
+  getRecipeCategoryLabel,
 } from '@/data/recipesCatalog';
 import { upsertShoppingItemsBatch } from '@/db/database';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { buildGialloZafferanoSearchUrl } from '@/services/recipePhotos';
 import { createLocalId, useFamily } from '@/store/FamilyContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
@@ -76,6 +86,17 @@ export default function RecipeDetailScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
       () => {}
     );
+  };
+
+  const handleOpenGialloZafferano = () => {
+    if (!recipe) return;
+    Haptics.selectionAsync().catch(() => {});
+    const url = buildGialloZafferanoSearchUrl(recipe.title.it);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    Linking.openURL(url).catch(() => {});
   };
 
   if (!recipe || !evaluation) {
@@ -154,49 +175,36 @@ export default function RecipeDetailScreen() {
           </Text>
         </Pressable>
 
-        {/* Hero Ricetta */}
+        {/* Hero Ricetta con foto reale */}
         <BentoCard style={styles.heroCard}>
-          <View style={styles.heroTopRow}>
-            <View
+          <RecipePhoto
+            recipeId={recipe.id}
+            fallbackSearchTerm={recipe.title.en}
+            icon={recipe.icon}
+            accentColor={recipe.accentColor}
+            height={210}
+            categoryLabel={getRecipeCategoryLabel(recipe.category, language)}
+            prepMinutes={recipe.prepMinutes}
+          />
+
+          <View style={styles.heroTitleWrap}>
+            <Text
               style={[
-                styles.heroIconWrap,
-                { backgroundColor: `${recipe.accentColor}1A` },
+                styles.title,
+                { color: colors.text, fontFamily: fonts.displayBold },
               ]}
             >
-              <Ionicons
-                name={recipe.icon}
-                size={28}
-                color={recipe.accentColor}
-              />
-            </View>
-            <View style={styles.heroTitleWrap}>
-              <Text
-                style={[
-                  styles.categoryTag,
-                  { color: colors.primary, fontFamily: fonts.bold },
-                ]}
-              >
-                {getRecipeCategoryLabel(recipe.category, language)}
-              </Text>
-              <Text
-                style={[
-                  styles.title,
-                  { color: colors.text, fontFamily: fonts.displayBold },
-                ]}
-              >
-                {recipe.title[language]}
-              </Text>
-            </View>
+              {recipe.title[language]}
+            </Text>
+            <Text
+              style={[
+                styles.subtitle,
+                { color: colors.textSecondary, fontFamily: fonts.medium },
+              ]}
+            >
+              {recipe.subtitle[language]}
+            </Text>
           </View>
-
-          <Text
-            style={[
-              styles.subtitle,
-              { color: colors.textSecondary, fontFamily: fonts.medium },
-            ]}
-          >
-            {recipe.subtitle[language]}
-          </Text>
 
           <View style={styles.metricsRow}>
             <View
@@ -371,7 +379,10 @@ export default function RecipeDetailScreen() {
                       <Text
                         style={[
                           styles.profileDetail,
-                          { color: colors.textSecondary, fontFamily: fonts.medium },
+                          {
+                            color: colors.textSecondary,
+                            fontFamily: fonts.medium,
+                          },
                         ]}
                       >
                         {detailLine}
@@ -618,6 +629,52 @@ export default function RecipeDetailScreen() {
           </View>
         </BentoCard>
 
+        {/* Link esterno GialloZafferano */}
+        <BentoCard
+          onPress={handleOpenGialloZafferano}
+          accessibilityLabel={
+            isIt
+              ? 'Cerca altre varianti su GialloZafferano'
+              : 'Explore more versions on GialloZafferano'
+          }
+          style={styles.gzCard}
+        >
+          <View style={styles.gzRow}>
+            <View
+              style={[styles.gzIconWrap, { backgroundColor: colors.warningSoft }]}
+            >
+              <Ionicons name="book-outline" size={20} color={colors.warning} />
+            </View>
+            <View style={styles.gzTextWrap}>
+              <Text
+                style={[
+                  styles.gzTitle,
+                  { color: colors.text, fontFamily: fonts.bold },
+                ]}
+              >
+                {isIt
+                  ? 'Vedi varianti su GialloZafferano'
+                  : 'Explore versions on GialloZafferano'}
+              </Text>
+              <Text
+                style={[
+                  styles.gzSubtitle,
+                  { color: colors.textSecondary, fontFamily: fonts.medium },
+                ]}
+              >
+                {isIt
+                  ? 'Apre la ricerca esterna per questo piatto'
+                  : 'Opens external recipe search for this dish'}
+              </Text>
+            </View>
+            <Ionicons
+              name="open-outline"
+              size={18}
+              color={colors.textMuted}
+            />
+          </View>
+        </BentoCard>
+
         {/* Nota sicurezza */}
         <View
           style={[
@@ -679,26 +736,8 @@ const styles = StyleSheet.create({
   heroCard: {
     gap: spacing.md,
   },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  heroIconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   heroTitleWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  categoryTag: {
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    gap: 6,
   },
   title: {
     fontSize: 22,
@@ -862,6 +901,31 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     lineHeight: 21,
+  },
+  gzCard: {
+    paddingVertical: spacing.md,
+  },
+  gzRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  gzIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gzTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  gzTitle: {
+    fontSize: 14,
+  },
+  gzSubtitle: {
+    fontSize: 12,
   },
   safetyBox: {
     flexDirection: 'row',

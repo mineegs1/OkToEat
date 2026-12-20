@@ -8,6 +8,8 @@ import React, {
 } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { setWebStatusBarColor } from '@/utils/webStatusBar';
+
 import {
   darkColors,
   fonts,
@@ -63,6 +65,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         ? 'dark'
         : 'light'
       : preference;
+
+  useEffect(() => {
+    const isDarkTheme = resolvedTheme === 'dark';
+    const nextColors = isDarkTheme ? darkColors : lightColors;
+    setWebStatusBarColor(nextColors.background, isDarkTheme);
+  }, [resolvedTheme]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({

@@ -24,18 +24,21 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BentoCard } from '@/components/BentoCard';
 import { OkiMascot } from '@/components/OkiMascot';
 import { TactileButton } from '@/components/TactileButton';
+import { WebBarcodeScanner } from '@/components/WebBarcodeScanner';
 import { useAnimatedValue } from '@/hooks/useAnimatedValue';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { isValidBarcode, sanitizeBarcode } from '@/services/openFoodFacts';
 import { useTheme } from '@/theme/ThemeContext';
 import { radius, spacing } from '@/theme/tokens';
+import { setWebStatusBarOverride } from '@/utils/webStatusBar';
 
-const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+const IS_WEB = Platform.OS === 'web';
+const USE_NATIVE_DRIVER = !IS_WEB;
 
 export default function ScannerScreen() {
   const router = useRouter();
   const { colors, fonts } = useTheme();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [permission, requestPermission] = useCameraPermissions();
 
   const [torchEnabled, setTorchEnabled] = useState(false);
@@ -43,8 +46,14 @@ export default function ScannerScreen() {
   const [manualInput, setManualInput] = useState('');
   const [manualError, setManualError] = useState<string | null>(null);
   const [isScreenFocused, setIsScreenFocused] = useState(true);
+  const [webCameraReady, setWebCameraReady] = useState(false);
+  const [webCameraError, setWebCameraError] = useState<string | null>(null);
+  const [webAttempt, setWebAttempt] = useState(0);
+
   const scanLockRef = useRef(false);
   const laserAnim = useAnimatedValue(0);
+
+  const cameraReady = IS_WEB ? !webCameraError : Boolean(permission?.granted);
 
   useFocusEffect(
     useCallback(() => {
@@ -57,9 +66,22 @@ export default function ScannerScreen() {
     }, [])
   );
 
+  // Su iPhone PWA colora la fascia in alto di nero mentre lo scanner è aperto
+  useEffect(() => {
+    if (!IS_WEB) return;
+    if (isScreenFocused && cameraReady) {
+      setWebStatusBarOverride('#000000', true);
+    } else {
+      setWebStatusBarOverride(null);
+    }
+    return () => {
+      setWebStatusBarOverride(null);
+    };
+  }, [isScreenFocused, cameraReady]);
+
   // Animazione leggera del fascio nel mirino solo quando la fotocamera è attiva
   useEffect(() => {
-    if (!isScreenFocused || !permission?.granted || manualOpen) {
+    if (!isScreenFocused || !cameraReady || manualOpen) {
       return;
     }
 
@@ -84,7 +106,7 @@ export default function ScannerScreen() {
     return () => {
       loop.stop();
     };
-  }, [isScreenFocused, permission?.granted, manualOpen, laserAnim]);
+  }, [isScreenFocused, cameraReady, manualOpen, laserAnim]);
 
   const laserTranslateY = laserAnim.interpolate({
     inputRange: [0, 1],
@@ -107,16 +129,23 @@ export default function ScannerScreen() {
     router.push('/label-ocr');
   }, [router]);
 
-  const handleBarcodeScanned = (result: BarcodeScanningResult) => {
-    if (scanLockRef.current || manualOpen) return;
-    const clean = sanitizeBarcode(result.data);
-    if (!isValidBarcode(clean)) return;
+  const processScannedCode = useCallback(
+    (rawCode: string) => {
+      if (scanLockRef.current || manualOpen) return;
+      const clean = sanitizeBarcode(rawCode);
+      if (!isValidBarcode(clean)) return;
 
-    scanLockRef.current = true;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-      () => {}
-    );
-    openProduct(clean);
+      scanLockRef.current = true;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+        () => {}
+      );
+      openProduct(clean);
+    },
+    [manualOpen, openProduct]
+  );
+
+  const handleBarcodeScanned = (result: BarcodeScanningResult) => {
+    processScannedCode(result.data);
   };
 
   const handleManualSubmit = () => {
@@ -233,8 +262,8 @@ export default function ScannerScreen() {
     </Modal>
   );
 
-  // Stato permesso fotocamera non ancora concesso
-  if (!permission || !permission.granted) {
+  // Stato permesso fotocamera non concesso (o errore fotocamera su Web)
+  if (!cameraReady) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: colors.background }]}
@@ -281,12 +310,26 @@ export default function ScannerScreen() {
                 { color: colors.textSecondary, fontFamily: fonts.medium },
               ]}
             >
-              {t('scannerPermissionBody')}
+              {IS_WEB && webCameraError
+                ? webCameraError
+                : t('scannerPermissionBody')}
             </Text>
             <TactileButton
-              title={t('scannerPermissionButton')}
+              title={
+                IS_WEB
+                  ? language === 'it'
+                    ? 'Riprova fotocamera'
+                    : 'Retry camera'
+                  : t('scannerPermissionButton')
+              }
               icon="checkmark-circle-outline"
               onPress={() => {
+                if (IS_WEB) {
+                  setWebCameraError(null);
+                  setWebCameraReady(false);
+                  setWebAttempt((prev) => prev + 1);
+                  return;
+                }
                 requestPermission();
               }}
             />
@@ -350,18 +393,39 @@ export default function ScannerScreen() {
     );
   }
 
+  const hintLabel =
+    IS_WEB && !webCameraReady
+      ? language === 'it'
+        ? 'Avvio fotocamera...'
+        : 'Starting camera...'
+      : t('scannerHint');
+
   return (
     <View style={styles.cameraRoot}>
       {isScreenFocused ? (
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          enableTorch={torchEnabled}
-          barcodeScannerSettings={{
-            barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128'],
-          }}
-          onBarcodeScanned={handleBarcodeScanned}
-        />
+        IS_WEB ? (
+          <WebBarcodeScanner
+            key={webAttempt}
+            active={isScreenFocused}
+            torchEnabled={torchEnabled}
+            onBarcodeScanned={processScannedCode}
+            onReady={() => setWebCameraReady(true)}
+            onError={(message) => {
+              setWebCameraReady(false);
+              setWebCameraError(message);
+            }}
+          />
+        ) : (
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            enableTorch={torchEnabled}
+            barcodeScannerSettings={{
+              barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128'],
+            }}
+            onBarcodeScanned={handleBarcodeScanned}
+          />
+        )
       ) : null}
 
       <SafeAreaView style={styles.overlay} edges={['top', 'bottom']}>
@@ -407,7 +471,7 @@ export default function ScannerScreen() {
           </View>
           <View style={styles.hintPill}>
             <Text style={[styles.hintText, { fontFamily: fonts.semiBold }]}>
-              {t('scannerHint')}
+              {hintLabel}
             </Text>
           </View>
         </View>
