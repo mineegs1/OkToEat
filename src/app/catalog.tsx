@@ -5,6 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -142,17 +143,32 @@ export default function PersonalCatalogScreen() {
 
   const handleDelete = (item: Product) => {
     Haptics.selectionAsync().catch(() => {});
+
+    const performDelete = async () => {
+      await deleteCachedProduct(item.barcode);
+      Haptics.notificationAsync(
+        Haptics.NotificationFeedbackType.Warning
+      ).catch(() => {});
+      await loadCatalog();
+    };
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const confirmed = window.confirm(
+        `${t('catalogDeleteTitle')}\n\n${t('catalogDeleteBody')}`
+      );
+      if (confirmed) {
+        void performDelete();
+      }
+      return;
+    }
+
     Alert.alert(t('catalogDeleteTitle'), t('catalogDeleteBody'), [
       { text: t('cancelButton'), style: 'cancel' },
       {
         text: t('confirmDeleteButton'),
         style: 'destructive',
-        onPress: async () => {
-          await deleteCachedProduct(item.barcode);
-          Haptics.notificationAsync(
-            Haptics.NotificationFeedbackType.Warning
-          ).catch(() => {});
-          await loadCatalog();
+        onPress: () => {
+          void performDelete();
         },
       },
     ]);
