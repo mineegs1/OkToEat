@@ -2,8 +2,6 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { type ShoppingItem } from '@/types/shopping';
 
-const TABLE_NAME = 'shared_shopping_items';
-
 interface RemoteShoppingRow {
   id: string;
   family_code: string;
@@ -52,7 +50,7 @@ export function isValidFamilyCode(code: string): boolean {
 export function generateFamilyCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let suffix = '';
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < 8; i += 1) {
     suffix += chars[Math.floor(Math.random() * chars.length)];
   }
   return `OKTO-${suffix}`;
@@ -110,11 +108,10 @@ export async function syncShoppingListWithSupabase(
   }
 
   try {
-    // 1. Scarica gli articoli remoti della famiglia
-    const { data, error: fetchError } = await client
-      .from(TABLE_NAME)
-      .select('id, family_code, name, barcode, checked, updated_at')
-      .eq('family_code', cleanCode);
+    // 1. Scarica solo gli articoli della famiglia tramite RPC isolata
+    const { data, error: fetchError } = await client.rpc('get_shopping_items', {
+      p_family_code: cleanCode,
+    });
 
     if (fetchError) {
       return { status: 'error', message: fetchError.message };
@@ -133,20 +130,20 @@ export async function syncShoppingListWithSupabase(
     // 2. Unisce locale + remoto
     const mergedItems = mergeShoppingItems(localItems, remoteItems);
 
-    // 3. Invia gli aggiornamenti al cloud
+    // 3. Invia gli aggiornamenti al cloud tramite RPC isolata
     if (mergedItems.length > 0) {
-      const payload: RemoteShoppingRow[] = mergedItems.map((item) => ({
+      const payload = mergedItems.slice(0, 250).map((item) => ({
         id: item.id,
-        family_code: cleanCode,
         name: item.name,
         barcode: item.barcode,
         checked: item.checked,
         updated_at: item.updatedAt,
       }));
 
-      const { error: upsertError } = await client
-        .from(TABLE_NAME)
-        .upsert(payload, { onConflict: 'id' });
+      const { error: upsertError } = await client.rpc('upsert_shopping_items', {
+        p_family_code: cleanCode,
+        p_items: payload,
+      });
 
       if (upsertError) {
         return { status: 'error', message: upsertError.message };
@@ -172,9 +169,8 @@ export async function deleteRemoteShoppingItem(
   const cleanCode = normalizeFamilyCode(familyCode);
   if (!isValidFamilyCode(cleanCode)) return;
 
-  await client
-    .from(TABLE_NAME)
-    .delete()
-    .eq('family_code', cleanCode)
-    .eq('id', itemId);
+  await client.rpc('delete_shopping_item', {
+    p_family_code: cleanCode,
+    p_item_id: itemId,
+  });
 }

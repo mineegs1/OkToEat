@@ -1,6 +1,9 @@
--- Schema Supabase per OkToEat
+-- Schema Supabase completo per OkToEat
 -- I profili familiari, le allergie e le foto restano esclusivamente sul dispositivo (GDPR Art. 9).
 
+-- ============================================================
+-- 1. LISTA SPESA CONDIVISA (accesso blindato solo tramite RPC)
+-- ============================================================
 create table if not exists public.shared_shopping_items (
   id text primary key,
   family_code text not null,
@@ -16,14 +19,119 @@ create index if not exists idx_shared_shopping_family_code
 alter table public.shared_shopping_items enable row level security;
 
 drop policy if exists "Allow anon shopping sync by family_code" on public.shared_shopping_items;
-create policy "Allow anon shopping sync by family_code"
-  on public.shared_shopping_items
-  for all
-  to anon
-  using (family_code ~ '^OKTO-[A-Z0-9]{4,8}$')
-  with check (family_code ~ '^OKTO-[A-Z0-9]{4,8}$');
+revoke all on public.shared_shopping_items from anon, authenticated;
 
--- Catalogo ricette cloud (sola lettura per l'app; modificabile solo dal pannello Supabase)
+create or replace function public.get_shopping_items(p_family_code text)
+returns table (
+  id text,
+  family_code text,
+  name text,
+  barcode text,
+  checked boolean,
+  updated_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_family_code is null or p_family_code !~ '^OKTO-[A-Z0-9]{4,8}$' then
+    raise exception 'Invalid family code';
+  end if;
+
+  return query
+    select s.id, s.family_code, s.name, s.barcode, s.checked, s.updated_at
+    from public.shared_shopping_items s
+    where s.family_code = p_family_code
+    order by s.checked asc, s.updated_at desc
+    limit 250;
+end;
+$$;
+
+create or replace function public.upsert_shopping_items(
+  p_family_code text,
+  p_items jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_item jsonb;
+  v_id text;
+  v_name text;
+  v_barcode text;
+  v_checked boolean;
+  v_updated_at timestamptz;
+begin
+  if p_family_code is null or p_family_code !~ '^OKTO-[A-Z0-9]{4,8}$' then
+    raise exception 'Invalid family code';
+  end if;
+
+  if p_items is null or jsonb_typeof(p_items) <> 'array' then
+    raise exception 'Invalid items payload';
+  end if;
+
+  if jsonb_array_length(p_items) > 250 then
+    raise exception 'Too many items';
+  end if;
+
+  for v_item in select * from jsonb_array_elements(p_items)
+  loop
+    v_id := left(coalesce(v_item->>'id', ''), 80);
+    v_name := left(trim(coalesce(v_item->>'name', '')), 200);
+    v_barcode := nullif(left(trim(coalesce(v_item->>'barcode', '')), 32), '');
+    v_checked := coalesce((v_item->>'checked')::boolean, false);
+    v_updated_at := coalesce(nullif(v_item->>'updated_at', '')::timestamptz, now());
+
+    if v_id = '' or v_name = '' then
+      continue;
+    end if;
+
+    insert into public.shared_shopping_items (id, family_code, name, barcode, checked, updated_at)
+    values (v_id, p_family_code, v_name, v_barcode, v_checked, v_updated_at)
+    on conflict (id) do update
+      set name = excluded.name,
+          barcode = excluded.barcode,
+          checked = excluded.checked,
+          updated_at = excluded.updated_at
+      where public.shared_shopping_items.family_code = p_family_code;
+  end loop;
+end;
+$$;
+
+create or replace function public.delete_shopping_item(
+  p_family_code text,
+  p_item_id text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_family_code is null or p_family_code !~ '^OKTO-[A-Z0-9]{4,8}$' then
+    raise exception 'Invalid family code';
+  end if;
+
+  delete from public.shared_shopping_items
+  where family_code = p_family_code
+    and id = p_item_id;
+end;
+$$;
+
+revoke all on function public.get_shopping_items(text) from public;
+revoke all on function public.upsert_shopping_items(text, jsonb) from public;
+revoke all on function public.delete_shopping_item(text, text) from public;
+
+grant execute on function public.get_shopping_items(text) to anon, authenticated;
+grant execute on function public.upsert_shopping_items(text, jsonb) to anon, authenticated;
+grant execute on function public.delete_shopping_item(text, text) to anon, authenticated;
+
+-- ============================================================
+-- 2. CATALOGO RICETTE CLOUD (sola lettura per l'app)
+-- ============================================================
 create table if not exists public.recipes (
   id text primary key,
   category text not null check (category in ('breakfast', 'first', 'second', 'quick', 'dessert')),
@@ -57,7 +165,6 @@ create policy "Public read recipes"
   to anon, authenticated
   using (true);
 
--- Prime 15 ricette italiane sul cloud (puoi aggiungerne altre quando vuoi da Table Editor)
 insert into public.recipes (
   id, category, prep_minutes, servings, difficulty, icon, accent_color,
   title_it, title_en, subtitle_it, subtitle_en, image_url,

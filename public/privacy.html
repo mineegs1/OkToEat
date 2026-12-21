@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OkToEat — Privacy Policy</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+        line-height: 1.65;
+        color: #1a1f2c;
+        background: #f8f9fc;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          color: #eef2ff;
+          background: #0d111a;
+        }
+        .card {
+          background: #151b28 !important;
+          border-color: #253047 !important;
+        }
+      }
+      h1 {
+        font-size: 28px;
+        margin-bottom: 4px;
+      }
+      h2 {
+        font-size: 18px;
+        margin-top: 28px;
+        color: #3b5bdb;
+      }
+      .meta {
+        font-size: 14px;
+        opacity: 0.72;
+        margin-bottom: 24px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 20px 22px;
+        margin: 18px 0;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin-bottom: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Privacy Policy — OkToEat</h1>
+    <p class="meta">Ultimo aggiornamento: Dicembre 2026</p>
+
+    <div class="card">
+      <strong>In breve:</strong> OkToEat è progettata secondo il principio
+      <em>privacy-by-design</em>. I profili familiari, le allergie, le intolleranze,
+      la cronologia scansioni e le foto personali restano esclusivamente memorizzati
+      sul tuo dispositivo. L'app non contiene pubblicità né strumenti di tracciamento.
+    </div>
+
+    <h2>1. Dati salvati esclusivamente sul dispositivo (GDPR Art. 9)</h2>
+    <p>
+      I seguenti dati sono salvati solo nella memoria locale del dispositivo (SQLite /
+      archiviazione locale del browser) e non vengono mai trasmessi ai nostri server:
+    </p>
+    <ul>
+      <li>Nomi dei profili familiari, foto profilo ed elenco di allergie o intolleranze.</li>
+      <li>Cronologia dei prodotti scansionati, preferiti, catalogo personale e ricette salvate.</li>
+    </ul>
+
+    <h2>2. Servizi di rete esterni utilizzati su richiesta dell'utente</h2>
+    <ul>
+      <li>
+        <strong>Open Food Facts:</strong> quando scansioni un codice a barre, viene
+        inviato solo il codice EAN per recuperare ingredienti e allergeni del prodotto.
+      </li>
+      <li>
+        <strong>Lettura etichette (OCR.space):</strong> solo quando scatti una foto
+        nella funzione "Leggi etichetta", l'immagine compressa dell'etichetta viene
+        inviata tramite connessione HTTPS a OCR.space unicamente per estrarre il testo
+        degli ingredienti e non viene associata a nessun profilo utente.
+      </li>
+      <li>
+        <strong>Sincronizzazione opzionale della lista spesa (Supabase):</strong>
+        se attivi volontariamente la condivisione con codice famiglia, solo i nomi degli
+        articoli della lista spesa vengono sincronizzati su Supabase (nessun dato su
+        allergie o profili).
+      </li>
+      <li>
+        <strong>Ricette online e importazione da link:</strong> il catalogo ricette usa
+        Supabase (sola lettura), TheMealDB e, quando incolli un URL, un endpoint
+        serverless che legge solo il contenuto pubblico della pagina indicata.
+      </li>
+    </ul>
+
+    <h2>3. Permessi del dispositivo</h2>
+    <ul>
+      <li>
+        <strong>Fotocamera:</strong> usata esclusivamente per la scansione dei codici a
+        barre, la lettura delle etichette ingredienti e le foto opzionali dei profili.
+      </li>
+      <li>
+        <strong>Galleria foto:</strong> usata solo se scegli volontariamente un'immagine
+        per un profilo o un prodotto nel catalogo locale.
+      </li>
+    </ul>
+
+    <h2>4. Cancellazione dei dati e diritti dell'utente</h2>
+    <p>
+      Puoi eliminare in qualsiasi momento tutti i dati salvati sul dispositivo direttamente
+      dalle <strong>Impostazioni</strong> dell'app ("Elimina tutti i dati") oppure
+      disinstallando l'applicazione.
+    </p>
+
+    <h2>5. Avvertenza medica</h2>
+    <p>
+      OkToEat è uno strumento di supporto informativo e non sostituisce il parere medico
+      né la verifica diretta dell'etichetta fisica del prodotto prima del consumo.
+    </p>
+
+    <hr style="margin: 36px 0; opacity: 0.25" />
+
+    <h1>Privacy Policy — OkToEat (English Summary)</h1>
+    <p>
+      OkToEat stores all family profiles, allergies, intolerances, scan history, and
+      personal photos strictly on your device. No advertising or tracking SDKs are
+      included. Network requests are only performed when you scan a barcode (Open Food
+      Facts), scan a label photo for text extraction (OCR.space over HTTPS), browse or
+      import recipes, or optionally enable shared grocery list sync (Supabase, grocery
+      item names only). You can permanently delete all local data anytime in Settings.
+    </p>
+  </body>
+</html>

@@ -7,6 +7,14 @@
     "icon": "./assets/images/icon.png",
     "scheme": "oktoeat",
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/047c5343-a5b1-4078-b4cf-e614a6cb7a59",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.oktoeat.app",
@@ -14,13 +22,16 @@
     },
     "android": {
       "package": "com.oktoeat.app",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#3B5BDB",
         "foregroundImage": "./assets/images/icon.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.CAMERA",
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -58,7 +69,16 @@
           "cameraPermission": "OkToEat usa la fotocamera per scattare foto ai profili familiari e ai prodotti del catalogo personale."
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -19,15 +19,19 @@ import { StyleSheet, View } from 'react-native';
 
 import { BottomTabBar } from '@/components/BottomTabBar';
 import { OkiSplashOverlay } from '@/components/OkiSplashOverlay';
-import { LanguageProvider } from '@/i18n/LanguageContext';
+import { useAutoUpdate } from '@/hooks/useAutoUpdate';
+import { LanguageProvider, useLanguage } from '@/i18n/LanguageContext';
 import { FamilyProvider, useFamily } from '@/store/FamilyContext';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 
 function AppNavigator() {
   const { colors, fonts, isDark } = useTheme();
+  const { language } = useLanguage();
   const { isLoading, gdprConsent } = useFamily();
   const segments = useSegments();
   const router = useRouter();
+
+  useAutoUpdate(language);
 
   const [fontsLoaded, fontError] = useFonts({
     Fredoka_600SemiBold,
