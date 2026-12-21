@@ -3,13 +3,14 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import {
-    Alert,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -28,6 +29,28 @@ export default function SettingsScreen() {
   const { profiles, wipeAllData } = useFamily();
 
   const isIt = language === 'it';
+
+  const donationUrl = process.env.EXPO_PUBLIC_DONATION_URL?.trim() || '';
+  const appBaseUrl = (process.env.EXPO_PUBLIC_APP_URL?.trim() || '').replace(
+    /\/+$/,
+    ''
+  );
+  const privacyUrl =
+    Platform.OS === 'web'
+      ? '/privacy.html'
+      : appBaseUrl
+        ? `${appBaseUrl}/privacy.html`
+        : '';
+
+  const openExternalUrl = (url: string) => {
+    if (!url) return;
+    Haptics.selectionAsync().catch(() => {});
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    Linking.openURL(url).catch(() => {});
+  };
 
   const themeOptions: {
     value: ThemePreference;
@@ -354,6 +377,80 @@ export default function SettingsScreen() {
           </Pressable>
         </BentoCard>
 
+        {/* Supporta OkToEat (Donazioni volontarie PayPal) */}
+        {donationUrl ? (
+          <BentoCard style={styles.sectionCard}>
+            <View style={styles.profilesTop}>
+              <View
+                style={[
+                  styles.miniIcon,
+                  { backgroundColor: colors.accentSoft },
+                ]}
+              >
+                <Ionicons name="heart" size={20} color={colors.accent} />
+              </View>
+              <View style={styles.profilesMeta}>
+                <Text
+                  style={[
+                    styles.sectionTitle,
+                    { color: colors.text, fontFamily: fonts.display },
+                  ]}
+                >
+                  {isIt ? 'Supporta OkToEat' : 'Support OkToEat'}
+                </Text>
+                <Text
+                  style={[
+                    styles.metaText,
+                    { color: colors.textSecondary, fontFamily: fonts.medium },
+                  ]}
+                >
+                  {isIt
+                    ? '100% gratuita e senza pubblicità'
+                    : '100% free and ad-free'}
+                </Text>
+              </View>
+            </View>
+
+            <Text
+              style={[
+                styles.privacyText,
+                { color: colors.textSecondary, fontFamily: fonts.regular },
+              ]}
+            >
+              {isIt
+                ? 'Se OkToEat ti aiuta ogni giorno, puoi offrire un caffè con PayPal per sostenere lo sviluppo e i server del progetto.'
+                : 'If OkToEat helps you every day, you can buy me a coffee via PayPal to support development and server costs.'}
+            </Text>
+
+            <Pressable
+              onPress={() => openExternalUrl(donationUrl)}
+              accessibilityRole="button"
+              style={[
+                styles.supportButton,
+                {
+                  backgroundColor: colors.primarySoft,
+                  borderColor: colors.borderStrong,
+                },
+              ]}
+            >
+              <Ionicons name="heart-outline" size={18} color={colors.primary} />
+              <Text
+                style={[
+                  styles.supportButtonText,
+                  { color: colors.primary, fontFamily: fonts.bold },
+                ]}
+              >
+                {isIt ? 'Supporta con PayPal' : 'Support via PayPal'}
+              </Text>
+              <Ionicons
+                name="open-outline"
+                size={15}
+                color={colors.primary}
+              />
+            </Pressable>
+          </BentoCard>
+        ) : null}
+
         {/* Privacy e Cancellazione GDPR */}
         <BentoCard style={styles.sectionCard}>
           <Text
@@ -372,6 +469,40 @@ export default function SettingsScreen() {
           >
             {t('privacyConsentActive')}
           </Text>
+
+          {privacyUrl ? (
+            <Pressable
+              onPress={() => openExternalUrl(privacyUrl)}
+              accessibilityRole="button"
+              style={[
+                styles.policyButton,
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name="document-text-outline"
+                size={18}
+                color={colors.primary}
+              />
+              <Text
+                style={[
+                  styles.policyButtonText,
+                  { color: colors.text, fontFamily: fonts.semiBold },
+                ]}
+              >
+                {isIt ? 'Leggi la Privacy Policy' : 'Read Privacy Policy'}
+              </Text>
+              <Ionicons
+                name="open-outline"
+                size={16}
+                color={colors.textMuted}
+              />
+            </Pressable>
+          ) : null}
+
           <Pressable
             onPress={handleWipeAllData}
             accessibilityRole="button"
@@ -512,6 +643,33 @@ const styles = StyleSheet.create({
   },
   replayHint: {
     fontSize: 12,
+  },
+  supportButton: {
+    minHeight: 46,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
+  supportButtonText: {
+    fontSize: 14,
+  },
+  policyButton: {
+    minHeight: 44,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+  },
+  policyButtonText: {
+    flex: 1,
+    fontSize: 14,
   },
   privacyText: {
     fontSize: 13,
