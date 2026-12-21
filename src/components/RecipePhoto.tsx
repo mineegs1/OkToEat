@@ -11,6 +11,7 @@ import { radius, spacing } from '@/theme/tokens';
 
 interface RecipePhotoProps {
   recipeId: string;
+  imageUrl?: string | null;
   fallbackSearchTerm?: string;
   icon: React.ComponentProps<typeof Ionicons>['name'];
   accentColor: string;
@@ -21,6 +22,7 @@ interface RecipePhotoProps {
 
 export function RecipePhoto({
   recipeId,
+  imageUrl,
   fallbackSearchTerm,
   icon,
   accentColor,
@@ -29,7 +31,7 @@ export function RecipePhoto({
   prepMinutes,
 }: RecipePhotoProps) {
   const { colors, fonts } = useTheme();
-  const cachedUrl = getCachedRecipePhoto(recipeId);
+  const cachedUrl = imageUrl || getCachedRecipePhoto(recipeId);
 
   const [fetched, setFetched] = useState<{
     recipeId: string;

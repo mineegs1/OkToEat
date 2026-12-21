@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Linking,
   Platform,
   Pressable,
@@ -22,11 +23,15 @@ import { VerdictBadge } from '@/components/VerdictBadge';
 import { getCatalogAllergen } from '@/data/allergensCatalog';
 import {
   evaluateRecipeForFamily,
-  getRecipeById,
   getRecipeCategoryLabel,
 } from '@/data/recipesCatalog';
 import { upsertShoppingItemsBatch } from '@/db/database';
 import { useLanguage } from '@/i18n/LanguageContext';
+import {
+  getCachedUnifiedRecipe,
+  resolveUnifiedRecipeById,
+  type UnifiedRecipe,
+} from '@/services/recipeHub';
 import { buildGialloZafferanoSearchUrl } from '@/services/recipePhotos';
 import { createLocalId, useFamily } from '@/store/FamilyContext';
 import { useTheme } from '@/theme/ThemeContext';
@@ -42,9 +47,44 @@ export default function RecipeDetailScreen() {
   const { profiles } = useFamily();
 
   const isIt = language === 'it';
+  const recipeId = typeof params.id === 'string' ? params.id : '';
+  const cachedRecipe = recipeId
+    ? (getCachedUnifiedRecipe(recipeId) ?? null)
+    : null;
+
+  const [resolved, setResolved] = useState<{
+    id: string;
+    recipe: UnifiedRecipe | null;
+    done: boolean;
+  }>({ id: '', recipe: null, done: false });
   const [addedToShopping, setAddedToShopping] = useState(false);
 
-  const recipe = params.id ? getRecipeById(params.id) : undefined;
+  useEffect(() => {
+    if (!recipeId || cachedRecipe) return;
+    let active = true;
+
+    resolveUnifiedRecipeById(recipeId)
+      .then((found) => {
+        if (active) {
+          setResolved({ id: recipeId, recipe: found, done: true });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setResolved({ id: recipeId, recipe: null, done: true });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [recipeId, cachedRecipe]);
+
+  const recipe =
+    cachedRecipe ?? (resolved.id === recipeId ? resolved.recipe : null);
+  const isLoadingRecipe = Boolean(
+    recipeId && !cachedRecipe && (resolved.id !== recipeId || !resolved.done)
+  );
 
   const evaluation = useMemo(() => {
     if (!recipe) return null;
@@ -88,16 +128,38 @@ export default function RecipeDetailScreen() {
     );
   };
 
-  const handleOpenGialloZafferano = () => {
+  const handleOpenExternalSource = () => {
     if (!recipe) return;
     Haptics.selectionAsync().catch(() => {});
-    const url = buildGialloZafferanoSearchUrl(recipe.title.it);
+    const url =
+      recipe.sourceUrl || buildGialloZafferanoSearchUrl(recipe.title.it);
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.open(url, '_blank', 'noopener,noreferrer');
       return;
     }
     Linking.openURL(url).catch(() => {});
   };
+
+  if (isLoadingRecipe) {
+    return (
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: colors.background }]}
+        edges={['top', 'bottom']}
+      >
+        <View style={styles.notFoundContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text
+            style={[
+              styles.subtitle,
+              { color: colors.textSecondary, fontFamily: fonts.medium },
+            ]}
+          >
+            {isIt ? 'Caricamento ricetta...' : 'Loading recipe...'}
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (!recipe || !evaluation) {
     return (
@@ -142,6 +204,8 @@ export default function RecipeDetailScreen() {
             ? 'Contiene allergeni per uno o più profili'
             : 'Contains allergens for one or more profiles';
 
+  const hasDirectSource = Boolean(recipe.sourceUrl);
+
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: colors.background }]}
@@ -179,11 +243,16 @@ export default function RecipeDetailScreen() {
         <BentoCard style={styles.heroCard}>
           <RecipePhoto
             recipeId={recipe.id}
+            imageUrl={recipe.imageUrl}
             fallbackSearchTerm={recipe.title.en}
             icon={recipe.icon}
             accentColor={recipe.accentColor}
-            height={210}
-            categoryLabel={getRecipeCategoryLabel(recipe.category, language)}
+            height={216}
+            categoryLabel={
+              recipe.sourceName && recipe.sourceType !== 'supabase'
+                ? recipe.sourceName
+                : getRecipeCategoryLabel(recipe.category, language)
+            }
             prepMinutes={recipe.prepMinutes}
           />
 
@@ -259,7 +328,7 @@ export default function RecipeDetailScreen() {
               ]}
             >
               <Ionicons
-                name="speedometer-outline"
+                name="list-outline"
                 size={15}
                 color={colors.primary}
               />
@@ -269,13 +338,8 @@ export default function RecipeDetailScreen() {
                   { color: colors.text, fontFamily: fonts.semiBold },
                 ]}
               >
-                {recipe.difficulty === 'easy'
-                  ? isIt
-                    ? 'Facile'
-                    : 'Easy'
-                  : isIt
-                    ? 'Media'
-                    : 'Medium'}
+                {recipe.ingredients.length}{' '}
+                {isIt ? 'ingredienti' : 'ingredients'}
               </Text>
             </View>
           </View>
@@ -629,14 +693,9 @@ export default function RecipeDetailScreen() {
           </View>
         </BentoCard>
 
-        {/* Link esterno GialloZafferano */}
+        {/* Link fonte originale o GialloZafferano */}
         <BentoCard
-          onPress={handleOpenGialloZafferano}
-          accessibilityLabel={
-            isIt
-              ? 'Cerca altre varianti su GialloZafferano'
-              : 'Explore more versions on GialloZafferano'
-          }
+          onPress={handleOpenExternalSource}
           style={styles.gzCard}
         >
           <View style={styles.gzRow}>
@@ -652,9 +711,13 @@ export default function RecipeDetailScreen() {
                   { color: colors.text, fontFamily: fonts.bold },
                 ]}
               >
-                {isIt
-                  ? 'Vedi varianti su GialloZafferano'
-                  : 'Explore versions on GialloZafferano'}
+                {hasDirectSource
+                  ? isIt
+                    ? `Apri pagina originale (${recipe.sourceName ?? 'web'})`
+                    : `Open original recipe (${recipe.sourceName ?? 'web'})`
+                  : isIt
+                    ? 'Vedi varianti su GialloZafferano'
+                    : 'Explore versions on GialloZafferano'}
               </Text>
               <Text
                 style={[
@@ -662,9 +725,13 @@ export default function RecipeDetailScreen() {
                   { color: colors.textSecondary, fontFamily: fonts.medium },
                 ]}
               >
-                {isIt
-                  ? 'Apre la ricerca esterna per questo piatto'
-                  : 'Opens external recipe search for this dish'}
+                {hasDirectSource
+                  ? isIt
+                    ? 'Consulta foto e note complete sul sito di origine'
+                    : 'View full photos and notes on the original site'
+                  : isIt
+                    ? 'Apre la ricerca esterna per questo piatto'
+                    : 'Opens external recipe search for this dish'}
               </Text>
             </View>
             <Ionicons
@@ -698,8 +765,8 @@ export default function RecipeDetailScreen() {
             ]}
           >
             {isIt
-              ? 'Verifica sempre le etichette degli ingredienti confezionati che utilizzi per escludere contaminazioni crociate.'
-              : 'Always double-check packaged ingredient labels to rule out cross-contamination.'}
+              ? 'L’analisi automatica sulle ricette online/importate è un supporto rapido: verifica sempre ogni ingrediente e le etichette contro contaminazioni crociate.'
+              : 'Automatic allergen analysis on online/imported recipes is a quick aid: always verify every ingredient and packaged label for cross-contamination.'}
           </Text>
         </View>
       </ScrollView>

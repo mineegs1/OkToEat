@@ -1,11 +1,10 @@
 {
-    "buildCommand": "npx expo export --platform web && node scripts/patch-web-html.mjs",
-    "outputDirectory": "dist",
-    "rewrites": [
-      {
-        "source": "/(.*)",
-        "destination": "/index.html"
-      }
-    ]
-  }
-  
+  "buildCommand": "npx expo export --platform web && node scripts/patch-web-html.mjs",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

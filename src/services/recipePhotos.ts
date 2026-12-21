@@ -23,6 +23,9 @@ const RECIPE_PHOTO_QUERIES: Record<string, string[]> = {
     'chocolate mousse',
     'chocolate',
   ],
+  'vellutata-zucca-patate': ['pumpkin soup', 'soup'],
+  'pollo-limone-erbe': ['lemon chicken', 'chicken'],
+  'riso-venere-verdure': ['fried rice', 'rice'],
 };
 
 const memoryCache = new Map<string, string>();
@@ -70,7 +73,8 @@ async function queryTheMealDb(term: string): Promise<string | null> {
     if (!response.ok) return null;
     const data = (await response.json()) as MealDbResponse;
     const thumb = data.meals?.find(
-      (meal) => typeof meal.strMealThumb === 'string' && meal.strMealThumb.length > 0
+      (meal) =>
+        typeof meal.strMealThumb === 'string' && meal.strMealThumb.length > 0
     )?.strMealThumb;
     return thumb ?? null;
   } catch {
@@ -95,9 +99,9 @@ export async function fetchRecipePhoto(
   if (existingRequest) return existingRequest;
 
   const request = (async () => {
-    const terms = RECIPE_PHOTO_QUERIES[recipeId] ?? (
-      fallbackSearchTerm ? [fallbackSearchTerm] : []
-    );
+    const terms =
+      RECIPE_PHOTO_QUERIES[recipeId] ??
+      (fallbackSearchTerm ? [fallbackSearchTerm] : []);
 
     for (const term of terms) {
       const found = await queryTheMealDb(term);
