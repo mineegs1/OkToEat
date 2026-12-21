@@ -43,3 +43,8 @@ example
 /android
 
 .env
+
+# File interni di sviluppo
+AGENTS.md
+PROGRESSI.md
+.claude/
