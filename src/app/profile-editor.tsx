@@ -54,6 +54,16 @@ export default function ProfileEditorScreen() {
       () => {}
     );
 
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const confirmed = window.confirm(
+        `${t('unsavedChangesTitle')}\n\n${t('unsavedChangesBody')}`
+      );
+      if (confirmed) {
+        router.back();
+      }
+      return;
+    }
+
     Alert.alert(t('unsavedChangesTitle'), t('unsavedChangesBody'), [
       { text: t('unsavedChangesStay'), style: 'cancel' },
       {
