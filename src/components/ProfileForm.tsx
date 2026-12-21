@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Platform,
   Pressable,
   StyleSheet,
   Switch,
@@ -60,6 +61,14 @@ function serializeAllergens(list: ProfileAllergen[]): string {
       avoidTraces: item.avoidTraces,
     }))
   );
+}
+
+function showAlertMessage(title: string, message: string) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    window.alert(`${title}\n\n${message}`);
+    return;
+  }
+  Alert.alert(title, message);
 }
 
 export function ProfileForm({
@@ -131,17 +140,25 @@ export function ProfileForm({
       );
       setAvatarUri(picked.dataUri);
     } else if (picked.status === 'permission_denied') {
-      Alert.alert(
+      showAlertMessage(
         t('photoPermissionDeniedTitle'),
         t('photoPermissionDeniedBody')
       );
     } else if (picked.status === 'error') {
-      Alert.alert(t('profilePhotoSheetTitle'), t('photoPickError'));
+      showAlertMessage(t('profilePhotoSheetTitle'), t('photoPickError'));
     }
   };
 
   const handleOpenPhotoMenu = () => {
     Haptics.selectionAsync().catch(() => {});
+
+    // Su Web/Safari Alert.alert non apre nulla: apriamo direttamente il selettore nativo
+    // (su iPhone mostra già "Libreria foto / Scatta foto / Scegli file")
+    if (Platform.OS === 'web') {
+      void handlePickPhoto('library');
+      return;
+    }
+
     const buttons: {
       text: string;
       style?: 'default' | 'cancel' | 'destructive';
@@ -293,6 +310,17 @@ export function ProfileForm({
 
   const handleConfirmDelete = () => {
     if (!onDelete) return;
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const confirmed = window.confirm(
+        `${t('deleteProfileConfirmTitle')}\n\n${t('deleteProfileConfirmBody')}`
+      );
+      if (confirmed) {
+        void onDelete();
+      }
+      return;
+    }
+
     Alert.alert(t('deleteProfileConfirmTitle'), t('deleteProfileConfirmBody'), [
       { text: t('cancelButton'), style: 'cancel' },
       {
