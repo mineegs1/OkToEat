@@ -1,17 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
+  type BarcodeScanningResult,
   CameraView,
   useCameraPermissions,
-  type BarcodeScanningResult,
 } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type ComponentRef,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Animated,
+  Dimensions,
   Easing,
+  Keyboard,
   KeyboardAvoidingView,
+  type LayoutChangeEvent,
   Modal,
+  PixelRatio,
   Platform,
   Pressable,
   StyleSheet,
@@ -19,7 +29,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
 import { OkiMascot } from '@/components/OkiMascot';
@@ -34,11 +47,21 @@ import { setWebStatusBarOverride } from '@/utils/webStatusBar';
 
 const IS_WEB = Platform.OS === 'web';
 const USE_NATIVE_DRIVER = !IS_WEB;
+const VIEWFINDER_TOLERANCE = 24;
+const CONFIRM_WINDOW_MS = 800;
+
+type Rect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
 
 export default function ScannerScreen() {
   const router = useRouter();
   const { colors, fonts } = useTheme();
   const { language, t } = useLanguage();
+  const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
 
   const [torchEnabled, setTorchEnabled] = useState(false);
@@ -49,22 +72,81 @@ export default function ScannerScreen() {
   const [webCameraReady, setWebCameraReady] = useState(false);
   const [webCameraError, setWebCameraError] = useState<string | null>(null);
   const [webAttempt, setWebAttempt] = useState(0);
+  const [outsideFrameHint, setOutsideFrameHint] = useState(false);
+
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [backdropHeight, setBackdropHeight] = useState(0);
+  const [maxBackdropHeight, setMaxBackdropHeight] = useState(0);
 
   const scanLockRef = useRef(false);
+  const lastCandidateRef = useRef<{ code: string; at: number } | null>(null);
+  const outsideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cameraRootRef = useRef<ComponentRef<typeof View>>(null);
+  const viewfinderRef = useRef<ComponentRef<typeof View>>(null);
+  const cameraRootRectRef = useRef<Rect | null>(null);
+  const viewfinderRectRef = useRef<Rect | null>(null);
   const laserAnim = useAnimatedValue(0);
 
   const cameraReady = IS_WEB ? !webCameraError : Boolean(permission?.granted);
+
+  const clearOutsideHintTimer = useCallback(() => {
+    if (outsideTimerRef.current) {
+      clearTimeout(outsideTimerRef.current);
+      outsideTimerRef.current = null;
+    }
+  }, []);
+
+  const openManualModal = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    lastCandidateRef.current = null;
+    setOutsideFrameHint(false);
+    clearOutsideHintTimer();
+    setManualOpen(true);
+  }, [clearOutsideHintTimer]);
+
+  const closeManualModal = useCallback(() => {
+    setManualOpen(false);
+    setKeyboardHeight(0);
+    setManualError(null);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       setIsScreenFocused(true);
       scanLockRef.current = false;
+      lastCandidateRef.current = null;
+      setOutsideFrameHint(false);
       return () => {
         setIsScreenFocused(false);
         setTorchEnabled(false);
+        lastCandidateRef.current = null;
+        clearOutsideHintTimer();
       };
-    }, [])
+    }, [clearOutsideHintTimer])
   );
+
+  useEffect(() => {
+    return () => {
+      clearOutsideHintTimer();
+    };
+  }, [clearOutsideHintTimer]);
+
+  // Su Android misura la tastiera per sollevare sempre il modale codice manuale sopra il tastierino
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+
+    const showSub = Keyboard.addListener('keyboardDidShow', (event) => {
+      setKeyboardHeight(event.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   // Su iPhone PWA colora la fascia in alto di nero mentre lo scanner è aperto
   useEffect(() => {
@@ -108,6 +190,32 @@ export default function ScannerScreen() {
     };
   }, [isScreenFocused, cameraReady, manualOpen, laserAnim]);
 
+  const measureViewfinder = useCallback(() => {
+    if (IS_WEB) return;
+    const rootNode = cameraRootRef.current;
+    const vfNode = viewfinderRef.current;
+    if (!rootNode || !vfNode) return;
+
+    rootNode.measureInWindow(
+      (rx: number, ry: number, rw: number, rh: number) => {
+        if (rw <= 0 || rh <= 0) return;
+        cameraRootRectRef.current = { x: rx, y: ry, width: rw, height: rh };
+
+        vfNode.measureInWindow(
+          (vx: number, vy: number, vw: number, vh: number) => {
+            if (vw <= 0 || vh <= 0) return;
+            viewfinderRectRef.current = {
+              x: vx - rx,
+              y: vy - ry,
+              width: vw,
+              height: vh,
+            };
+          }
+        );
+      }
+    );
+  }, []);
+
   const laserTranslateY = laserAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [18, 148],
@@ -136,16 +244,110 @@ export default function ScannerScreen() {
       if (!isValidBarcode(clean)) return;
 
       scanLockRef.current = true;
+      lastCandidateRef.current = null;
+      setOutsideFrameHint(false);
+      clearOutsideHintTimer();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
         () => {}
       );
       openProduct(clean);
     },
-    [manualOpen, openProduct]
+    [manualOpen, openProduct, clearOutsideHintTimer]
+  );
+
+  const isBarcodeInsideViewfinder = useCallback(
+    (result: BarcodeScanningResult): boolean => {
+      const rootRect = cameraRootRectRef.current;
+      const vfRect = viewfinderRectRef.current;
+      if (!rootRect || !vfRect) {
+        return true;
+      }
+
+      let cx: number | null = null;
+      let cy: number | null = null;
+
+      if (
+        result.bounds?.origin &&
+        result.bounds?.size &&
+        typeof result.bounds.origin.x === 'number' &&
+        typeof result.bounds.origin.y === 'number' &&
+        typeof result.bounds.size.width === 'number' &&
+        typeof result.bounds.size.height === 'number' &&
+        (result.bounds.size.width !== 0 || result.bounds.size.height !== 0)
+      ) {
+        cx = result.bounds.origin.x + result.bounds.size.width / 2;
+        cy = result.bounds.origin.y + result.bounds.size.height / 2;
+      } else if (result.cornerPoints && result.cornerPoints.length > 0) {
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+
+        for (const pt of result.cornerPoints) {
+          if (typeof pt?.x === 'number' && typeof pt?.y === 'number') {
+            if (pt.x < minX) minX = pt.x;
+            if (pt.x > maxX) maxX = pt.x;
+            if (pt.y < minY) minY = pt.y;
+            if (pt.y > maxY) maxY = pt.y;
+          }
+        }
+
+        if (Number.isFinite(minX) && Number.isFinite(minY)) {
+          cx = (minX + maxX) / 2;
+          cy = (minY + maxY) / 2;
+        }
+      }
+
+      if (cx === null || cy === null || (cx === 0 && cy === 0)) {
+        return true;
+      }
+
+      // Supporta sia coordinate normalizzate (0..1) sia pixel fisici su dispositivi particolari
+      if (cx > 0 && cx <= 1 && cy > 0 && cy <= 1) {
+        cx *= rootRect.width;
+        cy *= rootRect.height;
+      } else if (cx > rootRect.width * 1.1 || cy > rootRect.height * 1.1) {
+        const ratio = PixelRatio.get();
+        if (ratio > 1) {
+          cx /= ratio;
+          cy /= ratio;
+        }
+      }
+
+      const minX = vfRect.x - VIEWFINDER_TOLERANCE;
+      const maxX = vfRect.x + vfRect.width + VIEWFINDER_TOLERANCE;
+      const minY = vfRect.y - VIEWFINDER_TOLERANCE;
+      const maxY = vfRect.y + vfRect.height + VIEWFINDER_TOLERANCE;
+
+      return cx >= minX && cx <= maxX && cy >= minY && cy <= maxY;
+    },
+    []
   );
 
   const handleBarcodeScanned = (result: BarcodeScanningResult) => {
-    processScannedCode(result.data);
+    if (scanLockRef.current || manualOpen) return;
+    const clean = sanitizeBarcode(result.data);
+    if (!isValidBarcode(clean)) return;
+
+    if (!isBarcodeInsideViewfinder(result)) {
+      lastCandidateRef.current = null;
+      setOutsideFrameHint(true);
+      clearOutsideHintTimer();
+      outsideTimerRef.current = setTimeout(() => {
+        setOutsideFrameHint(false);
+        outsideTimerRef.current = null;
+      }, 900);
+      return;
+    }
+
+    const now = Date.now();
+    const prev = lastCandidateRef.current;
+    if (prev && prev.code === clean && now - prev.at <= CONFIRM_WINDOW_MS) {
+      processScannedCode(clean);
+      return;
+    }
+
+    lastCandidateRef.current = { code: clean, at: now };
   };
 
   const handleManualSubmit = () => {
@@ -160,32 +362,56 @@ export default function ScannerScreen() {
 
     setManualError(null);
     setManualOpen(false);
+    setKeyboardHeight(0);
     setManualInput('');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     openProduct(clean);
   };
 
+  const handleModalBackdropLayout = (event: LayoutChangeEvent) => {
+    const h = event.nativeEvent.layout.height;
+    setBackdropHeight(h);
+    if (keyboardHeight === 0) {
+      setMaxBackdropHeight((prev) => (h > prev ? h : prev));
+    }
+  };
+
+  const referenceHeight =
+    maxBackdropHeight > 0 ? maxBackdropHeight : Dimensions.get('window').height;
+  const osKeyboardResize =
+    Platform.OS === 'android' && backdropHeight > 0
+      ? Math.max(0, referenceHeight - backdropHeight)
+      : 0;
+  const androidKeyboardOffset =
+    Platform.OS === 'android' && manualOpen && keyboardHeight > 0
+      ? Math.max(0, keyboardHeight - osKeyboardResize)
+      : 0;
+
   const renderManualModal = () => (
     <Modal
       visible={manualOpen}
       transparent
+      statusBarTranslucent
       animationType="slide"
-      onRequestClose={() => setManualOpen(false)}
+      onRequestClose={closeManualModal}
     >
       <KeyboardAvoidingView
-        style={styles.modalBackdrop}
+        style={[
+          styles.modalBackdrop,
+          androidKeyboardOffset > 0 && { paddingBottom: androidKeyboardOffset },
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        onLayout={handleModalBackdropLayout}
       >
-        <Pressable
-          style={styles.modalDismissArea}
-          onPress={() => setManualOpen(false)}
-        />
+        <Pressable style={styles.modalDismissArea} onPress={closeManualModal} />
         <View
           style={[
             styles.modalSheet,
             {
               backgroundColor: colors.surface,
               borderColor: colors.borderStrong,
+              paddingBottom:
+                spacing.xl + (androidKeyboardOffset > 0 ? 0 : insets.bottom),
             },
           ]}
         >
@@ -199,7 +425,7 @@ export default function ScannerScreen() {
               {t('scannerManualTitle')}
             </Text>
             <Pressable
-              onPress={() => setManualOpen(false)}
+              onPress={closeManualModal}
               hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel={t('cancelButton')}
@@ -336,10 +562,7 @@ export default function ScannerScreen() {
           </BentoCard>
 
           <Pressable
-            onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
-              setManualOpen(true);
-            }}
+            onPress={openManualModal}
             accessibilityRole="button"
             style={[
               styles.manualFallbackBtn,
@@ -398,10 +621,18 @@ export default function ScannerScreen() {
       ? language === 'it'
         ? 'Avvio fotocamera...'
         : 'Starting camera...'
-      : t('scannerHint');
+      : outsideFrameHint
+        ? language === 'it'
+          ? 'Centra il codice nel riquadro'
+          : 'Center the barcode in the frame'
+        : t('scannerHint');
 
   return (
-    <View style={styles.cameraRoot}>
+    <View
+      ref={cameraRootRef}
+      style={styles.cameraRoot}
+      onLayout={measureViewfinder}
+    >
       {isScreenFocused ? (
         IS_WEB ? (
           <WebBarcodeScanner
@@ -452,7 +683,11 @@ export default function ScannerScreen() {
 
         {/* Mirino centrale con fascio ottanio animato */}
         <View style={styles.frameArea}>
-          <View style={styles.viewfinder}>
+          <View
+            ref={viewfinderRef}
+            style={styles.viewfinder}
+            onLayout={measureViewfinder}
+          >
             <View style={[styles.corner, styles.topLeft]} />
             <View style={[styles.corner, styles.topRight]} />
             <View style={[styles.corner, styles.bottomLeft]} />
@@ -469,7 +704,12 @@ export default function ScannerScreen() {
               ]}
             />
           </View>
-          <View style={styles.hintPill}>
+          <View
+            style={[
+              styles.hintPill,
+              outsideFrameHint && { borderColor: colors.accent },
+            ]}
+          >
             <Text style={[styles.hintText, { fontFamily: fonts.semiBold }]}>
               {hintLabel}
             </Text>
@@ -515,12 +755,7 @@ export default function ScannerScreen() {
           </Pressable>
 
           <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
-                () => {}
-              );
-              setManualOpen(true);
-            }}
+            onPress={openManualModal}
             accessibilityRole="button"
             style={styles.controlAction}
           >
