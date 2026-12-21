@@ -44,6 +44,14 @@ import { type Product } from '@/types/product';
 type OcrStep = 'camera' | 'processing' | 'review';
 type TextMode = 'ingredients' | 'full';
 
+function showAlertMessage(title: string, message: string) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    window.alert(`${title}\n\n${message}`);
+    return;
+  }
+  Alert.alert(title, message);
+}
+
 export default function LabelOcrScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -145,17 +153,25 @@ export default function LabelOcrScreen() {
       );
       setProductPhotoUri(picked.dataUri);
     } else if (picked.status === 'permission_denied') {
-      Alert.alert(
+      showAlertMessage(
         t('photoPermissionDeniedTitle'),
         t('photoPermissionDeniedBody')
       );
     } else if (picked.status === 'error') {
-      Alert.alert(t('ocrProductPhotoSheetTitle'), t('photoPickError'));
+      showAlertMessage(t('ocrProductPhotoSheetTitle'), t('photoPickError'));
     }
   };
 
   const handleOpenProductPhotoMenu = () => {
     Haptics.selectionAsync().catch(() => {});
+
+    // Su Web/Safari Alert.alert non apre nulla: apriamo direttamente il selettore nativo
+    // (su iPhone mostra già "Libreria foto / Scatta foto / Scegli file")
+    if (Platform.OS === 'web') {
+      void handlePickProductPhoto('library');
+      return;
+    }
+
     const buttons: {
       text: string;
       style?: 'default' | 'cancel' | 'destructive';
