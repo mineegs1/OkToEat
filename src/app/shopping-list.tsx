@@ -3,42 +3,42 @@ import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
-    ActivityIndicator,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BentoCard } from '@/components/BentoCard';
 import { OkiMascot } from '@/components/OkiMascot';
 import {
-    clearCheckedShoppingItems,
-    deleteShoppingItem,
-    getAllCachedProducts,
-    getShoppingItems,
-    getSyncFamilyCode,
-    saveSyncFamilyCode,
-    upsertShoppingItem,
-    upsertShoppingItemsBatch,
+  clearCheckedShoppingItems,
+  deleteShoppingItem,
+  getAllCachedProducts,
+  getShoppingItems,
+  getSyncFamilyCode,
+  saveSyncFamilyCode,
+  upsertShoppingItem,
+  upsertShoppingItemsBatch,
 } from '@/db/database';
 import {
-    evaluateProductForFamily,
-    type SafetyVerdict,
+  evaluateProductForFamily,
+  type SafetyVerdict,
 } from '@/engine/allergenEngine';
 import { useLanguage } from '@/i18n/LanguageContext';
 import {
-    deleteRemoteShoppingItem,
-    generateFamilyCode,
-    isSupabaseConfigured,
-    isValidFamilyCode,
-    normalizeFamilyCode,
-    syncShoppingListWithSupabase,
+  deleteRemoteShoppingItem,
+  generateFamilyCode,
+  isSupabaseConfigured,
+  isValidFamilyCode,
+  normalizeFamilyCode,
+  syncShoppingListWithSupabase,
 } from '@/services/shoppingSyncService';
 import { createLocalId, useFamily } from '@/store/FamilyContext';
 import { useTheme } from '@/theme/ThemeContext';
@@ -363,7 +363,11 @@ export default function ShoppingListScreen() {
           <Pressable
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
-              router.back();
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/');
+              }
             }}
             accessibilityRole="button"
             style={styles.backRow}

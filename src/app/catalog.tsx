@@ -242,7 +242,11 @@ export default function PersonalCatalogScreen() {
         <Pressable
           onPress={() => {
             Haptics.selectionAsync().catch(() => {});
-            router.back();
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace('/');
+            }
           }}
           accessibilityRole="button"
           style={styles.backRow}
